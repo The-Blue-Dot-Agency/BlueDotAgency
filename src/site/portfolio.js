@@ -79,23 +79,6 @@ export const portfolio = [
     cards: ['logo', 'icon', 'app'],
   },
   {
-    id: 'pre-order-website',
-    folder: 'fold',
-    // Hidden until the client approves in writing. The contract requires it.
-    // Its images are not in the repo yet, so nothing is public.
-    hidden: true,
-    name: 'Pre-Order Website',
-    year: '2026',
-    category: 'Website and Systems',
-    tags: ['Websites'],
-    made: 'Pre-order website, email newsletter, inventory system',
-    text: ['A pre-order website, email newsletter and inventory system for an at-home wheelchair scale.'],
-    credit:
-      'The product’s brand identity and brand book were made by the client’s team. Blue Dot built the website, newsletter and inventory system on top of it.',
-    pages: 18,
-    cards: ['photo', 'logo', 'tee'],
-  },
-  {
     id: 'spirits-website',
     folder: 'whiteout',
     name: 'Spirits Website',
@@ -110,43 +93,6 @@ export const portfolio = [
     ],
     pages: 6,
     cards: ['photo', 'app', 'type'],
-  },
-  {
-    id: 'product-commercial',
-    folder: 'foldfilm',
-    // Same client as the pre-order website: hidden until written approval.
-    // Its film.mp4 (fold-story-inter.mp4 on the 4TB drive) goes in with the images.
-    hidden: true,
-    name: 'Product Commercial',
-    video: true,
-    year: '2026',
-    category: 'Commercial',
-    tags: ['Commercials'],
-    made: '28 second product commercial',
-    text: [
-      'A 28 second look at an at-home wheelchair scale, made to show it in action.',
-      'The scale lights up under the chair, then shows up at home in the kitchen and the bedroom before it ends on the line: built for the person.',
-    ],
-    pages: 7,
-    cards: ['logo', 'photo', 'photo'],
-  },
-  {
-    id: 'email-flows',
-    folder: 'foldmail',
-    // Same client as the pre-order website: hidden until written approval.
-    hidden: true,
-    name: 'Email Flows',
-    year: '2026',
-    category: 'Email Campaign',
-    tags: ['Email Campaigns'],
-    made: '26 email flows',
-    text: [
-      '26 email flows for a product launch.',
-      'Shown here is the first email after someone buys: a thank-you from the team, the story behind the product and clear next steps, so new customers feel looked after until it ships.',
-    ],
-    credit: 'The product’s brand identity was made by the client’s team. Blue Dot designed and built the emails.',
-    pages: 6,
-    cards: ['type', 'photo', 'photo'],
   },
   {
     id: 'ai-short-film',

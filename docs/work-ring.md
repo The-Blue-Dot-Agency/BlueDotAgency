@@ -40,7 +40,7 @@ The spinning Rolodex of project cards right under the "Voice receptionists, chat
 
 - Real work only. Credit anything Blue Dot didn't make with `credit`.
 - **No client names.** The page shows what Blue Dot built. Logos can appear, names in copy cannot.
-- **The three Fold projects are hidden on purpose** (pre-order website, product commercial, email flows). The client's contract needs written OK before their work is shown. Remove `hidden: true` only after that. Its image files are kept out of the repo until then, because anything in `public/` can be opened by URL even when hidden.
+- **Held-back work stays out of this repo.** Anything in `portfolio.js` ships in the public JavaScript, even with `hidden: true`, and anything in `public/` can be opened by URL. Add a project only once the client has cleared it.
 - No em dashes in any copy.
 
 ## Behavior Notes

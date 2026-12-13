@@ -153,3 +153,31 @@ export const toolIcons = {
   sales: [asset('tool-6.webp'), asset('tool-11.svg'), asset('tool-7.webp'), asset('tool-8.webp')],
   support: [9, 10, 9].map((n) => asset(`tool-${n}.webp`)),
 };
+
+export const aboutPage = {
+  left: ['Automation', 'King'],
+  right: ['Brand', 'Queen'],
+  tagline: 'Luxury Automations and Branding House',
+  intro: 'An engineer and a creative director building AI systems and brands for business owners.',
+  randyNote: 'Randy: Engineer (not a vibe coder)',
+  irisNote: 'Creative Director: Iris',
+  photoAlt: 'Randy and Iris, the founders of The Blue Dot Agency',
+  story: [
+    'Randy has been in software engineering for 10 years, working for tech giants such as Microsoft (Minecraft) and International Game Technology.',
+    'Iris has worked for Tesla, Burberry and Prada while also moonlighting in real estate enterprises.',
+    'Together, they followed their passion for learning what this AI era can do on a practical level.',
+    'There is a massive wave of new technology coming, and this duo is here to help people get ready for it.',
+  ],
+  moat: 'Blue Dot is your digital moat around your business.',
+  whyTitle: 'Why the Name Blue Dot',
+  why: [
+    'When was the last time you looked around you and felt a sense of wonder?',
+    'Blue Dot was born from this reverie of life. Before there was the concept of business or money, there was the planet.',
+    'Watch the video below to see how fragile it all is.',
+  ],
+  whyVideo: {id: 'wupToqz1e2g', title: 'Pale Blue Dot by Carl Sagan'},
+  whyAfter: ['We are believers in hope, and we believe in building a future that fosters the best of humankind.'],
+  whyClose: 'We are one blue dot.',
+  dream:
+    'Our dream is to build an empire that supports ethical AI adoption and growth, and to grow a community of future-minded juggernaut brands.',
+};

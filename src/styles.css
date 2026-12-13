@@ -10,6 +10,9 @@
   --line: rgba(255, 255, 255, 0.1);
   --blue: #0055ff;
   --mark-blue: #0099ff;
+  --mark-blue-soft: #8fd0ff;
+  /* Widest a nav side can open to; fits three links. */
+  --notch-side: 320px;
   --wrap: min(1154px, 100% - 40px);
   font-family: 'Inter Variable', Inter, Arial, sans-serif;
   /* The design uses Inter Display at every size. */
@@ -173,9 +176,10 @@ summary:focus-visible {
   position: absolute;
   top: 0;
   left: 50%;
-  display: flex;
+  /* Two equal side columns keep the logo centered however many links each side has. */
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: center;
   height: 57px;
   padding: 0 80px;
   transform: translateX(-50%);
@@ -218,6 +222,7 @@ summary:focus-visible {
     opacity 0.25s ease;
 }
 .bd-notch-links:first-of-type {
+  justify-self: end;
   justify-content: flex-end;
 }
 .bd-notch-links a {
@@ -237,7 +242,7 @@ summary:focus-visible {
 }
 .bd-notch:hover .bd-notch-links,
 .bd-notch:focus-within .bd-notch-links {
-  max-width: 200px;
+  max-width: var(--notch-side);
   opacity: 1;
 }
 .bd-mobile-bar,
@@ -576,4 +581,14 @@ summary:focus-visible {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Visible to screen readers only. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

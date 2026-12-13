@@ -15,6 +15,10 @@ const pages = {
     title: 'Contact | The Blue Dot Agency',
     description: 'Have a project in mind? Email the Blue Dot team or book a call.',
   },
+  '/about': {
+    title: 'About | The Blue Dot Agency',
+    description: 'Meet Randy and Iris, the Automation King and Brand Queen behind The Blue Dot Agency.',
+  },
   '/privacy-policy': {
     title: 'Privacy Policy | The Blue Dot Agency',
     description: 'Privacy Policy for The Blue Dot Agency.',

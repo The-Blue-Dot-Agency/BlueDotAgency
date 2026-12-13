@@ -5,6 +5,7 @@ import {bookingUrl, newsletterUrl, socials} from './content.js';
 const navLinks = [
   ['Home', '/'],
   ['Work', '/#work'],
+  ['About', '/about'],
   ['Book a Call', bookingUrl],
   ['Contact', '/contact'],
 ];
@@ -53,7 +54,7 @@ function Nav() {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
-  const [left, right] = [navLinks.slice(0, 2), navLinks.slice(2)];
+  const [left, right] = [navLinks.slice(0, 3), navLinks.slice(3)];
   const link = ([label, href]) => (
     <a key={label} href={href} onClick={() => setOpen(false)}>
       {label}
@@ -115,6 +116,7 @@ export function Footer() {
             <strong>Pages</strong>
             <a href="/">Home</a>
             <a href="/#work">Work</a>
+            <a href="/about">About</a>
             <a href="/contact">Contact</a>
           </div>
           <div>

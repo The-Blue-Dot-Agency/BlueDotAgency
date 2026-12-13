@@ -13,6 +13,7 @@ import {
 } from './content.js';
 import {Button, Mark, Notch} from './Layout.jsx';
 import {AuditPanel, Icon, IntegrationsPanel, UpdatesPanel} from './Visuals.jsx';
+import {WorkRing} from './WorkRing.jsx';
 import './home.css';
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -301,6 +302,7 @@ export function Home() {
     <>
       <Hero />
       <Statement />
+      <WorkRing />
       <Steps />
       <About />
       <Work />

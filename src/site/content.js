@@ -78,7 +78,7 @@ export const plans = [
     icon: 'star',
     name: 'Quick Launch',
     price: '$997',
-    body: 'A premium website, live in 3 days. Paid in full. Requires hosting ($97/mo).',
+    body: 'A premium website. Paid in full. Does not include hosting fees.',
     features: [
       'Single-page website',
       'Mobile responsive',

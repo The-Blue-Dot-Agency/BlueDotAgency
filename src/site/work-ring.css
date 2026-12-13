@@ -108,7 +108,8 @@
   left: 50%;
   z-index: 3;
   display: flex;
-  align-items: center;
+  /* Top, not center: the list's height changes as it opens and must not move the button. */
+  align-items: flex-start;
   gap: 6px;
   max-width: calc(100% - 32px);
   transform: translateX(-50%);
@@ -179,7 +180,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: 42px;
   padding: 0 2px;
   border: 0;
   background: none;
@@ -218,13 +219,10 @@
   background: var(--mark-blue);
 }
 
-/* Hover preview, bottom right */
+/* Hover preview: placed beside or under the ring by placePeek() */
 .wr-peek {
   position: absolute;
-  right: max(3vw, 16px);
-  bottom: 28px;
   z-index: 3;
-  width: min(260px, 34vw);
   opacity: 0;
   transform: translateY(8px);
   transition:
@@ -409,9 +407,29 @@
   font-size: 14px;
   font-weight: 400;
 }
+.wr-peek[hidden] {
+  display: none;
+}
+/* Phones: the category list opens under the button instead of beside it. */
 @media (max-width: 600px) {
-  .wr-peek {
-    display: none;
+  .wr-cats {
+    flex-direction: column;
+    align-items: center;
+    width: calc(100% - 32px);
+  }
+  /* One swipeable row, so it never drops onto the ring. */
+  .wr-cat-list {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    max-width: none;
+    max-height: 0;
+    transition: max-height 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .wr-cats.is-open .wr-cat-list {
+    max-width: none;
   }
 }
 @media (max-width: 700px) {
@@ -438,4 +456,33 @@
 .bd-section.wr {
   margin-top: -80px;
   padding-top: 0;
+}
+/* Project names under the ring: the keyboard and screen reader way in. */
+.wr-names {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 20px;
+  margin: 0 auto;
+  padding: 0 16px;
+  list-style: none;
+}
+.wr-names button {
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+.wr-names button:hover,
+.wr-names button:focus-visible {
+  color: var(--text);
+}
+.wr-names button:focus-visible {
+  outline: 2px solid var(--mark-blue);
+  outline-offset: 2px;
 }

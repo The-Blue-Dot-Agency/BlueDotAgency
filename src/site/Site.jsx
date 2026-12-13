@@ -1,7 +1,10 @@
+import {lazy, Suspense} from 'react';
 import {bookingUrl, email} from './content.js';
-import {About} from './About.jsx';
 import {Button, Shell} from './Layout.jsx';
 import {Home} from './Home.jsx';
+
+// Only /about loads the About page's code, styles and fonts.
+const About = lazy(() => import('./About.jsx'));
 
 function Contact() {
   return (
@@ -39,7 +42,17 @@ function NotFound() {
 export function Site({path}) {
   return (
     <Shell>
-      {path === '/' ? <Home /> : path === '/contact' ? <Contact /> : path === '/about' ? <About /> : <NotFound />}
+      {path === '/' ? (
+        <Home />
+      ) : path === '/contact' ? (
+        <Contact />
+      ) : path === '/about' ? (
+        <Suspense fallback={null}>
+          <About />
+        </Suspense>
+      ) : (
+        <NotFound />
+      )}
     </Shell>
   );
 }

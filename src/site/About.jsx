@@ -1,6 +1,4 @@
 import {useEffect, useRef, useState} from 'react';
-import '@fontsource/anton/latin-400.css';
-import '@fontsource/caveat/latin-600.css';
 import {aboutPage as a, bookingUrl} from './content.js';
 import {Button} from './Layout.jsx';
 import './about.css';
@@ -24,6 +22,52 @@ function IrisArrow() {
   );
 }
 
+// True once the element has scrolled into view (and stays true).
+function useInView(ref, rootMargin) {
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setInView(true);
+      return undefined;
+    }
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setInView(true);
+          io.disconnect();
+        }
+      },
+      {rootMargin},
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref, rootMargin]);
+  return inView;
+}
+
+// Fades its content in as it scrolls into view.
+function Fade({as: Tag = 'div', className = '', children, ...rest}) {
+  const ref = useRef(null);
+  const inView = useInView(ref, '0px 0px -12% 0px');
+  return (
+    <Tag {...rest} ref={ref} className={`ab-fade ${className}${inView ? ' is-in' : ''}`.trim()}>
+      {children}
+    </Tag>
+  );
+}
+
+// Draws the divider line once it scrolls into view.
+function Rule() {
+  const ref = useRef(null);
+  const inView = useInView(ref, '0px 0px -15% 0px');
+  return (
+    <div ref={ref} className="ab-rule bd-wrap" aria-hidden="true">
+      <span className={inView ? 'ab-rule-line is-in' : 'ab-rule-line'} />
+    </div>
+  );
+}
+
 // Pale Blue Dot video: a still with a play button, the YouTube player loads only on click.
 function WhyVideo() {
   const [on, setOn] = useState(false);
@@ -39,63 +83,20 @@ function WhyVideo() {
         />
       ) : (
         <button type="button" className="ab-video-cover" onClick={() => setOn(true)}>
-          <img src="/assets/blue-dot/about/earth.webp" alt="" loading="lazy" />
+          <img src="/assets/blue-dot/about/earth.webp" alt="" loading="lazy" width="1440" height="810" />
           <span className="ab-play" aria-hidden="true" />
-          <span className="ab-sr">Play {v.title}</span>
+          <span className="sr-only">Play {v.title}</span>
         </button>
       )}
     </div>
   );
 }
 
-export function About() {
-  // Fade text in as it scrolls into view.
-  useEffect(() => {
-    const els = document.querySelectorAll('.ab-fade');
-    if (typeof IntersectionObserver === 'undefined') {
-      els.forEach((el) => el.classList.add('is-in'));
-      return undefined;
-    }
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) {
-            e.target.classList.add('is-in');
-            io.unobserve(e.target);
-          }
-        });
-      },
-      {rootMargin: '0px 0px -12% 0px'},
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, []);
-  const ruleRef = useRef(null);
-  const [ruleIn, setRuleIn] = useState(false);
-  // Draw the divider line once it scrolls into view.
-  useEffect(() => {
-    const el = ruleRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') {
-      setRuleIn(true);
-      return undefined;
-    }
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setRuleIn(true);
-          io.disconnect();
-        }
-      },
-      {rootMargin: '0px 0px -15% 0px'},
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-
+export default function About() {
   return (
     <>
       <section className="ab-hero" aria-labelledby="ab-title">
-        <h1 id="ab-title" className="ab-sr">
+        <h1 id="ab-title" className="sr-only">
           The Automation King and Brand Queen
         </h1>
         <div className="ab-side ab-left" aria-hidden="true">
@@ -106,7 +107,13 @@ export function About() {
           </p>
         </div>
         <figure className="ab-photo">
-          <img src="/assets/blue-dot/about/founders.webp" alt={a.photoAlt} width="1000" height="1400" />
+          <img
+            src="/assets/blue-dot/about/founders.webp"
+            alt={a.photoAlt}
+            width="1000"
+            height="1400"
+            fetchPriority="high"
+          />
           <p className="ab-note ab-note-randy">{a.randyNote}</p>
           <RandyArrow />
           <p className="ab-note ab-note-iris">{a.irisNote}</p>
@@ -127,37 +134,39 @@ export function About() {
       </section>
       <section className="ab-story bd-wrap" aria-label="Our story">
         {a.story.map((t) => (
-          <p key={t} className="ab-fade">
+          <Fade as="p" key={t}>
             {t}
-          </p>
+          </Fade>
         ))}
-        <p className="ab-moat ab-fade">{a.moat}</p>
-        <p className="ab-fade">{a.dream}</p>
-        <div className="ab-fade">
+        <Fade as="p" className="ab-moat">
+          {a.moat}
+        </Fade>
+        <Fade as="p">{a.dream}</Fade>
+        <Fade>
           <Button href={bookingUrl}>Book a Call</Button>
-        </div>
+        </Fade>
       </section>
-      <div ref={ruleRef} className="ab-rule bd-wrap" aria-hidden="true">
-        <span className={ruleIn ? 'ab-rule-line is-in' : 'ab-rule-line'} />
-      </div>
+      <Rule />
       <section className="ab-why bd-wrap" aria-labelledby="ab-why-title">
-        <h2 id="ab-why-title" className="ab-fade">
+        <Fade as="h2" id="ab-why-title">
           {a.whyTitle}
-        </h2>
+        </Fade>
         {a.why.map((t) => (
-          <p key={t} className="ab-fade">
+          <Fade as="p" key={t}>
             {t}
-          </p>
+          </Fade>
         ))}
-        <div className="ab-fade">
+        <Fade>
           <WhyVideo />
-        </div>
+        </Fade>
         {a.whyAfter.map((t) => (
-          <p key={t} className="ab-fade">
+          <Fade as="p" key={t}>
             {t}
-          </p>
+          </Fade>
         ))}
-        <p className="ab-why-close ab-fade">{a.whyClose}</p>
+        <Fade as="p" className="ab-why-close">
+          {a.whyClose}
+        </Fade>
       </section>
     </>
   );

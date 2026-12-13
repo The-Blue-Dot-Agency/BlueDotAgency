@@ -163,7 +163,7 @@ export const aboutPage = {
   irisNote: 'Creative Director: Iris',
   photoAlt: 'Randy and Iris, the founders of The Blue Dot Agency',
   story: [
-    'Randy has been in software engineering for 10 years, working for tech giants such as Microsoft, Minecraft and International Game Technology.',
+    'Randy has been in software engineering for 10 years, working for tech giants such as Microsoft (Minecraft) and International Game Technology.',
     'Iris has worked for Tesla, Burberry and Prada while also moonlighting in real estate enterprises.',
     'Together, they followed their passion for learning what this AI era can do on a practical level.',
     'There is a massive wave of new technology coming, and this duo is here to help people get ready for it.',

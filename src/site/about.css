@@ -1,11 +1,18 @@
 /* About page: big split title around the founders photo, hand-written notes, story below. */
-.ab-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+/* Display fonts, cut down to basic Latin (licenses: fonts/OFL-*.txt). Only this page loads them. */
+@font-face {
+  font-family: Anton;
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/anton-basic.woff2') format('woff2');
+}
+@font-face {
+  font-family: Caveat;
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./fonts/caveat-600-basic.woff2') format('woff2');
 }
 .ab-hero {
   display: grid;
@@ -35,7 +42,7 @@
 }
 .ab-tag {
   margin: 22px 0 0;
-  color: #8fd0ff;
+  color: var(--mark-blue-soft);
   font-size: 16px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -142,7 +149,8 @@
   max-width: 720px;
   padding-bottom: 100px;
 }
-.ab-story p {
+.ab-story p,
+.ab-why p {
   margin: 0 0 18px;
   color: var(--muted);
   font-size: 19px;
@@ -172,12 +180,6 @@
 .ab-rule-line.is-in {
   transform: scaleX(1);
 }
-@media (prefers-reduced-motion: reduce) {
-  .ab-rule-line {
-    transform: none;
-    transition: none;
-  }
-}
 .ab-why {
   max-width: 720px;
   padding-bottom: 160px;
@@ -189,12 +191,6 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-}
-.ab-why p {
-  margin: 0 0 18px;
-  color: var(--muted);
-  font-size: 19px;
-  line-height: 1.6;
 }
 .ab-why .ab-why-close {
   margin: 28px 0 20px;
@@ -242,11 +238,6 @@
     font-size: 25px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .ab-note {
-    transform: none;
-  }
-}
 
 .ab-fade {
   opacity: 0;
@@ -262,12 +253,13 @@
   filter: none;
   transform: none;
 }
+/* Transitions are already off globally for reduced motion; show the end state at once. */
 @media (prefers-reduced-motion: reduce) {
-  .ab-fade {
+  .ab-fade,
+  .ab-rule-line {
     opacity: 1;
     filter: none;
     transform: none;
-    transition: none;
   }
 }
 .ab-video {

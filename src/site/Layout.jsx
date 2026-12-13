@@ -134,9 +134,9 @@ export function Footer() {
         <span className="bd-footer-legal">
           <a href="/privacy-policy">Privacy Policy</a>
           <a href="/terms-and-conditions">Terms and Conditions</a>
-          <PrivacyChoices />
         </span>
       </div>
+      <PrivacyChoices />
     </footer>
   );
 }

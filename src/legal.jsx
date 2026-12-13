@@ -22,7 +22,7 @@ const Bullets = ({children}) => <ul>{children}</ul>;
 function PrivacyPolicy() {
   return (
     <>
-      <p className="legal-kicker">Effective Date: December 8, 2026</p>
+      <p className="legal-kicker">Effective Date: December 13, 2026</p>
       <h1>Privacy Policy</h1>
       <p className="legal-lead">
         Employ AI, an S corporation doing business as The Blue Dot Agency, operates this website. This notice explains
@@ -91,6 +91,11 @@ function PrivacyPolicy() {
           <li>
             <strong>Microsoft Clarity:</strong> website interaction and session analytics, loaded only after you allow
             analytics.
+          </li>
+          <li>
+            <strong>YouTube (Google):</strong> plays the video on our About page. The player loads from
+            youtube-nocookie.com only after you press play, and Google then processes your viewing under its own privacy
+            policy.
           </li>
           <li>
             <strong>Plausible Analytics:</strong> website traffic measurement, loaded only after you allow analytics.

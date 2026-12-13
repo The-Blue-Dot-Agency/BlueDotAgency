@@ -1,0 +1,488 @@
+/* Work ring: portfolio cards slotted into a spinning Rolodex, and the case study dialog. */
+.wr-stage {
+  position: relative;
+  height: clamp(420px, 66vh, 680px);
+  perspective: 1200px;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.wr-stage.is-drag {
+  cursor: grabbing;
+}
+.wr-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-style: preserve-3d;
+}
+.wr-card {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transform-style: preserve-3d;
+}
+.wr-hit {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+}
+.wr-lift {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  pointer-events: none;
+  transition:
+    transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.55s ease,
+    filter 0.55s ease;
+}
+.wr-card.is-in .wr-lift {
+  transform: translateY(-22px);
+}
+.wr-card.is-out .wr-lift {
+  transform: translateY(46px) scale(0.92);
+  opacity: 0.1;
+  filter: grayscale(1);
+}
+.wr-card.is-out .wr-hit {
+  pointer-events: none;
+}
+.wr-card.is-on .wr-lift,
+.wr-card:focus-visible .wr-lift {
+  transform: translateY(-40px);
+}
+.wr-card:focus-visible {
+  outline: none;
+}
+.wr-card:focus-visible .wr-face {
+  outline: 3px solid var(--mark-blue);
+  outline-offset: 3px;
+}
+.wr-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  -webkit-mask-image: linear-gradient(180deg, #000 62%, rgba(0, 0, 0, 0.08));
+  mask-image: linear-gradient(180deg, #000 62%, rgba(0, 0, 0, 0.08));
+}
+.wr-face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.18),
+    inset 0 -40px 50px -30px rgba(0, 0, 0, 0.35);
+  background: linear-gradient(
+    100deg,
+    rgba(0, 0, 0, 0.28),
+    rgba(0, 0, 0, 0) 22%,
+    rgba(255, 255, 255, 0.06) 50%,
+    rgba(0, 0, 0, 0) 78%,
+    rgba(0, 0, 0, 0.2)
+  );
+}
+.wr-back {
+  transform: rotateY(180deg);
+}
+.wr-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+/* Portfolio button, top right: opens into the category list */
+.wr-cats {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  /* Top, not center: the list's height changes as it opens and must not move the button. */
+  align-items: flex-start;
+  gap: 6px;
+  max-width: calc(100% - 32px);
+  transform: translateX(-50%);
+}
+.wr-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 20px;
+  border: 1px solid var(--text);
+  border-radius: 999px;
+  background: var(--text);
+  color: #0e0f11;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  transition:
+    background 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+    color 0.5s ease,
+    padding 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.5s ease,
+    box-shadow 0.5s ease;
+}
+.wr-cta:focus:not(:focus-visible) {
+  outline: none;
+}
+.wr-cta:focus-visible {
+  outline: 2px solid var(--mark-blue);
+  outline-offset: 3px;
+}
+.wr-chev {
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.wr-cats.is-open .wr-cta {
+  padding: 0 2px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--text);
+  box-shadow: none;
+}
+.wr-cats.is-open .wr-chev {
+  transform: translateY(2px) rotate(225deg);
+}
+.wr-cat-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0 18px;
+  max-width: 0;
+  max-height: 42px;
+  overflow: hidden;
+  transition: max-width 1.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.wr-cats.is-open .wr-cat-list {
+  max-width: 980px;
+  max-height: 200px;
+}
+.wr-cat-list button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateX(-10px);
+  transition:
+    opacity 0.35s ease,
+    transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+    color 0.3s ease;
+}
+.wr-cats.is-open .wr-cat-list button {
+  opacity: 1;
+  transform: none;
+  transition-delay: calc(var(--i) * 110ms + 200ms);
+}
+.wr-cat-list sup {
+  font-size: 11px;
+  opacity: 0.7;
+}
+.wr-cat-list button:hover,
+.wr-cat-list button[aria-pressed='true'] {
+  color: var(--text);
+}
+.wr-cat-list button[aria-pressed='true']::before {
+  content: '';
+  align-self: center;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mark-blue);
+}
+
+/* Hover preview: placed beside or under the ring by placePeek() */
+.wr-peek {
+  position: absolute;
+  z-index: 3;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
+  pointer-events: none;
+}
+.wr-peek.is-shown {
+  opacity: 1;
+  transform: none;
+}
+.wr-peek img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 6px;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.25),
+    0 8px 16px rgba(0, 0, 0, 0.22),
+    0 24px 48px rgba(0, 0, 0, 0.28);
+}
+.wr-peek p {
+  margin: 8px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.wr-peek small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* The card while it flies out and flips open */
+.wr-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: var(--bg);
+  opacity: 0;
+  pointer-events: none;
+}
+.wr-fly {
+  position: fixed;
+  z-index: 91;
+  perspective: 1800px;
+  pointer-events: none;
+}
+.wr-fi {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.wr-fi img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow: 0 40px 80px rgba(0, 0, 0, 0.6);
+}
+.wr-fi .wr-bk {
+  transform: rotateY(180deg);
+}
+
+/* Case study */
+.wr-dialog {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--bg);
+  color: var(--text);
+  overflow-y: auto;
+}
+.wr-dialog::backdrop {
+  background: var(--bg);
+}
+.wr-case {
+  width: min(1180px, 92vw);
+  margin: 0 auto;
+  padding: 20px 0 60px;
+}
+.wr-close {
+  position: sticky;
+  top: 12px;
+  z-index: 2;
+  display: block;
+  min-height: 44px;
+  margin: 0 0 12px auto;
+  padding: 0 20px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--button-dark);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.wr-hero,
+.wr-pages img,
+.wr-pages video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  background: var(--card);
+}
+.wr-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 48px;
+  padding: 40px 0;
+}
+.wr-head h2 {
+  margin: 0 0 16px;
+  font-size: clamp(34px, 5vw, 52px);
+  line-height: 1.05;
+}
+.wr-head p {
+  max-width: 62ch;
+  margin: 0 0 14px;
+  color: var(--soft);
+}
+.wr-go {
+  display: inline-block;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--text);
+  color: #0e0f11;
+  font-weight: 600;
+  text-decoration: none;
+}
+.wr-credit {
+  font-size: 14px;
+  color: var(--muted) !important;
+}
+.wr-head dl {
+  display: grid;
+  grid-template-columns: 7em minmax(0, 1fr);
+  gap: 10px 16px;
+  align-content: start;
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.wr-head dt {
+  color: var(--muted);
+}
+.wr-head dd {
+  margin: 0;
+  font-weight: 500;
+}
+.wr-pages {
+  display: grid;
+  gap: 18px;
+}
+.wr-next {
+  display: block;
+  width: 100%;
+  padding: 56px 0 20px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: clamp(28px, 4vw, 44px);
+  font-weight: 600;
+  cursor: pointer;
+}
+.wr-next small {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+.wr-peek[hidden] {
+  display: none;
+}
+/* Phones: the category list opens under the button instead of beside it. */
+@media (max-width: 600px) {
+  .wr-cats {
+    flex-direction: column;
+    align-items: center;
+    width: calc(100% - 32px);
+  }
+  /* One swipeable row, so it never drops onto the ring. */
+  .wr-cat-list {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    max-width: none;
+    max-height: 0;
+    transition: max-height 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .wr-cats.is-open .wr-cat-list {
+    max-width: none;
+  }
+}
+@media (max-width: 700px) {
+  .wr-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+.wr-scenes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.wr-scenes img {
+  aspect-ratio: 9 / 16;
+  object-fit: cover;
+}
+.wr-pages video.wr-vv {
+  aspect-ratio: 9 / 16;
+  max-width: 420px;
+  margin: 0 auto;
+}
+/* Sit close under the 24/7 statement. */
+.bd-section.wr {
+  margin-top: -80px;
+  padding-top: 0;
+}
+/* Project names under the ring: the keyboard and screen reader way in. */
+.wr-names {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 20px;
+  margin: 0 auto;
+  padding: 0 16px;
+  list-style: none;
+}
+.wr-names button {
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+.wr-names button:hover,
+.wr-names button:focus-visible {
+  color: var(--text);
+}
+.wr-names button:focus-visible {
+  outline: 2px solid var(--mark-blue);
+  outline-offset: 2px;
+}

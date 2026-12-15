@@ -1,6 +1,6 @@
 # Blue Dot Website release notes
 
-Production uses Vercel through the main branch of thebluedotagency/BlueDotAgency. The public domain points to Vercel. OpenAI Sites version 36 is a separate published copy and does not control the public domain.
+Production uses Vercel through the main branch of The-Blue-Dot-Agency/BlueDotAgency. The public domain points to Vercel. OpenAI Sites version 36 is a separate published copy and does not control the public domain.
 
 ## Website 4.0 (Framer design rebuild)
 

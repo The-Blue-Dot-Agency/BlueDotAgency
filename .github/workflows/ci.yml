@@ -1,6 +1,6 @@
 name: CI
 
-# Lint, formatting and a full build on every push to main and every pull request.
+# Lint (including code-smell rules), formatting, a dependency audit and a full build on every push to main and every pull request.
 # The build needs no secrets: it prerenders the store and runs vite build.
 on:
   push:
@@ -31,5 +31,7 @@ jobs:
         run: npm run lint
       - name: Formatting
         run: npm run format
+      - name: Dependency audit
+        run: npm audit --audit-level=high
       - name: Build
         run: npm run build

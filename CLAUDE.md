@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Project principles (minimal JS, static-first, consent-gated third parties, integration logic in `src/lib`) live in `AGENTS.md`; follow them. `MARKETING_SITE_STANDARDS.md` holds the fuller MUST/SHOULD policy applied per feature.
 
-Live site: https://www.thebluedotagency.com. Repo: `thebluedotagency/BlueDotAgency`. Production is Vercel, auto-deployed from `main`.
+Live site: https://www.thebluedotagency.com. Repo: `The-Blue-Dot-Agency/BlueDotAgency`. Production is Vercel, auto-deployed from `main`.
 
 ## Commands
 
@@ -20,6 +20,8 @@ npm run format        # Prettier check; format:write to fix
 ```
 
 There is no test suite. Verify with `npm run lint`, `npm run format` and `npm run build`. Line endings are LF via `.gitattributes`.
+
+CI (`.github/workflows/`): `ci.yml` runs lint, format, `npm audit` and build; `codeql.yml` runs CodeQL's security-and-quality queries; `dependency-review.yml` blocks PRs that add high-severity vulnerable packages; `security-review.yml` sets the `security-review` status from a collaborator's local sign-off: run `/security-signoff` (`.claude/skills/security-signoff`, which uses the vendored `.claude/skills/cyber-security`) to review the PR and post a `security-review: <head SHA> pass|fail` comment. It only works once the workflow is on `main`. ESLint's code-smell rules that existing code still breaks (`complexity`, `no-nested-ternary`, `consistent-return`) are warnings; promote them to errors once fixed.
 
 ## Architecture
 

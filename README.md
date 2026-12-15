@@ -62,14 +62,15 @@ There is no automated test suite. Run lint, format, and build before pushing.
 
 Every pull request runs these GitHub Actions in `.github/workflows/`:
 
-| Workflow                | Checks                                                                                                                    |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `ci.yml`                | ESLint (including code-smell rules), Prettier, `npm audit --audit-level=high` and the build                               |
-| `codeql.yml`            | CodeQL security-and-quality queries on the JavaScript and the workflows; also weekly                                      |
-| `dependency-review.yml` | Fails a PR that adds a dependency with a high or critical advisory                                                        |
-| `security-review.yml`   | Sets the `security-review` status from a collaborator's sign-off comment: `security-review: <head commit SHA> pass\|fail` |
+| Workflow                     | Checks                                                                                                                   |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `ci.yml`                     | ESLint (including code-smell rules), Prettier, `npm audit --audit-level=high` and the build                              |
+| `codeql.yml`                 | CodeQL security-and-quality queries on the JavaScript and the workflows; also weekly                                     |
+| `dependency-review.yml`      | Fails a PR that adds a dependency with a high or critical advisory                                                       |
+| `claude-security-review.yml` | Claude runs the `/cyber-security` skill on the PR's changes, comments its findings and sets the `security-review` status |
+| `security-review.yml`        | Manual override: a collaborator's comment `security-review: <head commit SHA> pass\|fail` sets `security-review`         |
 
-To sign off, push the branch, then run `/security-signoff` in Claude Code. It runs the `/cyber-security` skill (vendored in `.claude/skills/`) on the PR's changes and posts the result. Each new push resets the check. The status confirms who signed off on which commit, not that the review ran.
+The Claude review uses the `CLAUDE_CODE_OAUTH_TOKEN` secret (from `/install-github-app`, on the Claude subscription) and reruns on every push. Fork PRs get no secrets and are skipped. To override a wrong or missing result, run `/security-signoff` in Claude Code on the PR branch, or post the sign-off line by hand. All required checks are listed in the `main` ruleset.
 
 PR and workflow notifications reach Slack through the GitHub app for Slack (`/github subscribe The-Blue-Dot-Agency/BlueDotAgency pulls reviews comments`). Line endings are LF (enforced by `.gitattributes`).
 

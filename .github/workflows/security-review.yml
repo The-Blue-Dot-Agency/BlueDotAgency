@@ -1,22 +1,20 @@
-name: Security review sign-off
+name: Security review override
 
-# Sets the `security-review` commit status on a pull request's latest commit.
-# A collaborator runs the /security-signoff skill locally, which reviews the PR with
-# /cyber-security and posts a comment containing the line
+# Manual override for the `security-review` commit status, which
+# claude-security-review.yml normally sets on its own. A collaborator with write access
+# posts a PR comment (by hand or with the /security-signoff skill) containing the line
 #   security-review: <40-char head commit SHA> pass|fail
-# The status passes only when such a comment names the PR's current head commit and
-# comes from someone with write access. Every new push resets it to pending.
+# and this sets the status on that commit. Use it when the automatic review is wrong,
+# could not run (PRs from forks get no secrets), or failed for reasons unrelated to the
+# code. Comments that name an older commit, or come from people without write access,
+# are ignored. A new push starts a new automatic review.
 #
-# This proves who signed off and on which commit, not that the skill ran.
-#
-# pull_request_target and issue_comment run this file from the default branch with a
-# token that can write statuses, also for PRs from forks. That is safe because the job
-# never checks out or runs PR code; it only reads comments through the API.
+# issue_comment runs this file from the default branch with a token that can write
+# statuses, also for PRs from forks. That is safe because the job never checks out or
+# runs PR code; it only reads comments through the API.
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened]
   issue_comment:
-    types: [created, edited, deleted]
+    types: [created, edited]
 
 permissions:
   contents: read
@@ -24,12 +22,12 @@ permissions:
   statuses: write
 
 concurrency:
-  group: security-review-${{ github.event.pull_request.number || github.event.issue.number }}
+  group: security-review-override-${{ github.event.issue.number }}
   cancel-in-progress: false
 
 jobs:
   status:
-    if: github.event_name == 'pull_request_target' || github.event.issue.pull_request
+    if: github.event.issue.pull_request && contains(github.event.comment.body, 'security-review:')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -37,7 +35,7 @@ jobs:
         with:
           script: |
             const {owner, repo} = context.repo;
-            const number = context.payload.pull_request?.number ?? context.payload.issue.number;
+            const number = context.payload.issue.number;
             const {data: pr} = await github.rest.pulls.get({owner, repo, pull_number: number});
             if (pr.state !== 'open') return;
             const sha = pr.head.sha;
@@ -61,13 +59,15 @@ jobs:
               if (canWrite.get(login)) verdict = {result: match[2], login, url: comment.html_url};
             }
 
-            const status = !verdict
-              ? {state: 'pending', description: `Awaiting /security-signoff on ${sha.slice(0, 7)}`}
-              : verdict.result === 'pass'
-                ? {state: 'success', description: `Signed off by ${verdict.login}`}
-                : {state: 'failure', description: `Findings reported by ${verdict.login}`};
+            if (!verdict) {
+              core.info(`No sign-off from a collaborator names ${sha}; status unchanged.`);
+              return;
+            }
+            const status = verdict.result === 'pass'
+              ? {state: 'success', description: `Signed off by ${verdict.login}`}
+              : {state: 'failure', description: `Findings reported by ${verdict.login}`};
             await github.rest.repos.createCommitStatus({
               owner, repo, sha, context: 'security-review',
-              target_url: verdict?.url ?? pr.html_url, ...status,
+              target_url: verdict.url, ...status,
             });
             core.info(`${sha}: ${status.state} (${status.description})`);

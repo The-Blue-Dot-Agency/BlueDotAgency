@@ -1,0 +1,586 @@
+{
+  "CkuVOwboIzpIgXKdvm7X": {
+    "name": "A2P",
+    "fields": [
+      {
+        "label": "Full Name",
+        "tag": "full_name",
+        "type": "text",
+        "required": true,
+        "hiddenFieldQueryKey": "full_name",
+        "placeholder": "Enter your full name"
+      },
+      {
+        "label": "Email",
+        "tag": "email",
+        "type": "email",
+        "required": true,
+        "hiddenFieldQueryKey": "email",
+        "placeholder": "your@email.com"
+      },
+      {
+        "label": "Phone",
+        "tag": "phone",
+        "type": "text",
+        "required": false,
+        "hiddenFieldQueryKey": "phone",
+        "placeholder": "+1 (555) 000-0000"
+      },
+      {
+        "label": "Your website",
+        "tag": "De7XU5b1vYJ6XdD7K64N",
+        "fieldKey": "contact.your_website",
+        "type": "text",
+        "required": false,
+        "hiddenFieldQueryKey": "your_website",
+        "placeholder": "https://www.example.com"
+      },
+      {
+        "label": "Business type",
+        "tag": "e0B6zhVTGjXqm74b6dA8",
+        "fieldKey": "contact.business_type",
+        "type": "single_options",
+        "required": false,
+        "hiddenFieldQueryKey": "business_type",
+        "picklistOptions": [
+          "Home services",
+          "Clinic or med spa",
+          "Coach or consultant",
+          "Real estate",
+          "Gym or studio",
+          "Something else"
+        ]
+      },
+      {
+        "label": "Team size",
+        "tag": "dZLpRNRRRuvEYXrA6yFA",
+        "fieldKey": "contact.team_size",
+        "type": "single_options",
+        "required": false,
+        "hiddenFieldQueryKey": "team_size",
+        "picklistOptions": ["Just me", "2 to 5", "6 to 20", "More than 20"]
+      },
+      {
+        "label": "Jobs per week",
+        "tag": "eeljsN80OYHaJzdDSrXP",
+        "fieldKey": "contact.jobs_per_week",
+        "type": "single_options",
+        "required": false,
+        "hiddenFieldQueryKey": "jobs_per_week",
+        "picklistOptions": ["Under 10", "10 to 50", "50 to 200", "More than 200"]
+      },
+      {
+        "label": "Lead volume",
+        "tag": "fRSa7DsEyUg1Ci7140t9",
+        "fieldKey": "contact.lead_volume",
+        "type": "single_options",
+        "required": false,
+        "hiddenFieldQueryKey": "lead_volume",
+        "picklistOptions": ["I'm new", "Up to 2,000", "More than 2,000"]
+      },
+      {
+        "label": "T & C",
+        "tag": "terms_and_conditions",
+        "type": "terms_and_conditions",
+        "required": false,
+        "hiddenFieldQueryKey": "terms_and_conditions",
+        "placeholder": "<p style=\"padding-left: 0px!important;\">I consent to receive marketing text messages from {{location.name}} at the phone number provided. Frequency may vary. Message &amp; data rates may apply. Text HELP for assistance, reply STOP to opt out.</p>"
+      },
+      {
+        "label": "<p>Book a Call {{custom_<a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"http://values.booking\">values.booking</a>_link}}</p>",
+        "tag": "button",
+        "type": "submit",
+        "hiddenFieldQueryKey": "button",
+        "placeholder": "Button"
+      },
+      {
+        "label": "<h5 style=\"text-align: center;line-height: 1;padding-left: 0px!important;margin: 0;color: #000000;font-family: Roboto;font-weight: 400;\"><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://www.thebluedotagency.com/privacy-policy-6498\" title=\"Privacy Policy\"><span style=\"font-size: 12px\">Privacy Policy</span></a><span style=\"font-size: 12px\">| </span><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://www.thebluedotagency.com/terms-and-conditions\" title=\"Terms of Service\"><span style=\"font-size: 12px\">Terms of Service</span></a></h5>",
+        "tag": "header",
+        "type": "h1",
+        "hiddenFieldQueryKey": "header_1",
+        "placeholder": "header"
+      }
+    ],
+    "formAction": {
+      "actionType": "1",
+      "redirectUrl": "https://api.leadconnectorhq.com/widget/bookings/the-blue-dot-agency-unlock-cal",
+      "thankyouText": "Thank you for taking the time to complete this form."
+    },
+    "autoResponder": false,
+    "isGDPRCompliant": false
+  },
+  "FogeouSm8kDpg1MntUAp": {
+    "name": "Iris | Brand Roadmap | DRAFT",
+    "fields": [
+      {
+        "label": "First Name",
+        "tag": "first_name",
+        "type": "text",
+        "required": false,
+        "hiddenFieldQueryKey": "first_name",
+        "placeholder": "Enter your first name"
+      },
+      {
+        "label": "Email",
+        "tag": "email",
+        "type": "email",
+        "required": true,
+        "hiddenFieldQueryKey": "email",
+        "placeholder": "your@email.com"
+      },
+      {
+        "label": "<p>Open my brand roadmap →</p>",
+        "tag": "button",
+        "type": "submit",
+        "hiddenFieldQueryKey": "button",
+        "placeholder": "Button"
+      },
+      {
+        "label": "Brand Roadmap Context",
+        "tag": "hM9yIKyHVW3CasAMXO2p",
+        "fieldKey": "contact.brand_roadmap_context",
+        "type": "text",
+        "required": false,
+        "hiddenFieldQueryKey": "brand_roadmap_context",
+        "hidden": true
+      },
+      {
+        "label": "<p style=\"text-align: center;\">Blue Dot Agency uses these details to respond to your roadmap request. This form does not opt you into marketing texts.</p>",
+        "tag": "header",
+        "type": "h1",
+        "hiddenFieldQueryKey": "header_1",
+        "placeholder": "header"
+      }
+    ],
+    "formAction": {
+      "actionType": "1",
+      "redirectUrl": "https://sites.leadconnectorhq.com/preview/F251DdzNwiMTnGiE3gmd?view=roadmap",
+      "thankyouText": "<p style='font-family: Inter, sans-serif; font-size: 18px; font-weight: 600; line-height: 28px; text-align: center; margin: 0;'>😊</p><p style='font-family: Inter, sans-serif; font-size: 16px; font-weight: 600; line-height: 24px; text-align: center; margin: 4px 0 0; color: #101828;'>We appreciate your feedback!</p><p style='font-family: Inter, sans-serif; font-size: 12px; font-weight: 400; line-height: 18px; text-align: center; margin: 4px 0 0; color: #101828;'>Thank you for taking the time to complete this form.</p>"
+    },
+    "autoResponder": false,
+    "isGDPRCompliant": false
+  },
+  "JEEVbxXrqsiPTBGzKhCb": {
+    "name": "AI for Business Owners | Waitlist",
+    "fields": [
+      {
+        "label": "First Name",
+        "tag": "first_name",
+        "type": "text",
+        "required": false,
+        "hiddenFieldQueryKey": "first_name",
+        "placeholder": "Enter your first name"
+      },
+      {
+        "label": "Email",
+        "tag": "email",
+        "type": "email",
+        "required": true,
+        "hiddenFieldQueryKey": "email",
+        "placeholder": "your@email.com"
+      },
+      {
+        "label": "<p>Join the waitlist</p>",
+        "tag": "button",
+        "type": "submit",
+        "hiddenFieldQueryKey": "button",
+        "placeholder": "Button"
+      },
+      {
+        "label": "<p style=\"text-align: center\"><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://www.example.com\">Privacy Policy</a> | <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://www.example.com\">Terms of Service</a></p>",
+        "tag": "header",
+        "type": "h1",
+        "hiddenFieldQueryKey": "header_1",
+        "placeholder": "header"
+      }
+    ],
+    "formAction": {
+      "actionType": "2",
+      "redirectUrl": "",
+      "thankyouText": "<p style=\"text-align: center;line-height: 28px;font-family: Inter, sans-serif;font-size: 18px;font-weight: 600;margin: 0;\"><strong>You're on the list!</strong></p><p style=\"text-align: center;line-height: 28px;font-family: Inter, sans-serif;font-size: 18px;font-weight: 600;margin: 0;\">I'll email you when AI for Business Owners opens in January.</p>"
+    },
+    "autoResponder": false,
+    "isGDPRCompliant": false
+  },
+  "Nhn2AbyplvXJtbGIsjg1": {
+    "name": "Master These Skills | Tech Alley Live",
+    "fields": [
+      {
+        "label": "Your name",
+        "tag": "first_name",
+        "fieldKey": "your_name",
+        "type": "text",
+        "required": true,
+        "hiddenFieldQueryKey": "first_name",
+        "placeholder": "Enter your name"
+      },
+      {
+        "label": "Email",
+        "tag": "email",
+        "type": "email",
+        "required": true,
+        "hiddenFieldQueryKey": "email",
+        "placeholder": "your@email.com"
+      },
+      {
+        "label": "T & C",
+        "tag": "terms_and_conditions",
+        "type": "terms_and_conditions",
+        "required": false,
+        "hiddenFieldQueryKey": "terms_and_conditions",
+        "placeholder": "<p style=\"font-family: Inter;font-size: 16px;font-weight: 400;color: #344054FF;\">I agree to receive marketing emails from Blue Dot Agency. I can unsubscribe at any time.</p>"
+      },
+      {
+        "label": "<p>Send me the list</p>",
+        "tag": "button",
+        "type": "submit",
+        "hiddenFieldQueryKey": "button",
+        "placeholder": "Button"
+      },
+      {
+        "label": "<p style=\"text-align: center;\"><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://www.thebluedotagency.com/privacy-policy\">Privacy Policy</a> | <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://www.thebluedotagency.com/terms-and-conditions\">Terms</a></p>",
+        "tag": "header",
+        "type": "h1",
+        "hiddenFieldQueryKey": "header_1",
+        "placeholder": "header"
+      }
+    ],
+    "formAction": {
+      "actionType": "2",
+      "redirectUrl": "",
+      "thankyouText": "<h3>Check your inbox! Your 44 skills list is on its way.</h3>"
+    },
+    "autoResponder": false,
+    "isGDPRCompliant": false
+  },
+  "ReAP14PpMPi76G2KeYq5": {
+    "name": "Blue Dot Newsletter Signup",
+    "fields": [
+      {
+        "label": "Image 1",
+        "tag": "image",
+        "type": "img",
+        "hiddenFieldQueryKey": "image_1"
+      },
+      {
+        "label": "Email",
+        "tag": "email",
+        "type": "email",
+        "required": true,
+        "hiddenFieldQueryKey": "email",
+        "placeholder": "your@email.com"
+      },
+      {
+        "label": "First Name",
+        "tag": "first_name",
+        "type": "text",
+        "required": true,
+        "hiddenFieldQueryKey": "first_name",
+        "placeholder": "Enter your first name"
+      },
+      {
+        "label": "Last Name",
+        "tag": "last_name",
+        "type": "text",
+        "required": true,
+        "hiddenFieldQueryKey": "last_name",
+        "placeholder": "Enter your last name"
+      },
+      {
+        "label": "T & C",
+        "tag": "terms_and_conditions",
+        "type": "terms_and_conditions",
+        "required": true,
+        "hiddenFieldQueryKey": "terms_and_conditions",
+        "placeholder": "<p style=\"padding-left: 0px!important;font-family: Inter;font-size: 16px;font-weight: 400;color: #344054FF;\">Yes, email me Blue Dot’s welcome series and newsletter with ideas, builds, and things to try. I can unsubscribe at any time.</p>"
+      },
+      {
+        "label": "What are you working on right now?",
+        "tag": "DG8WFlMSno5amlT8iH8w",
+        "fieldKey": "contact.what_are_you_working_on_right_now",
+        "type": "large_text",
+        "required": false,
+        "hiddenFieldQueryKey": "newsletter_current_work",
+        "placeholder": "Type your message here"
+      },
+      {
+        "label": "What are you hoping to learn from Blue Dot?",
+        "tag": "mjoEkV1tvTDgb8DrWgf6",
+        "fieldKey": "contact.what_are_you_hoping_to_learn_from_blue_dot",
+        "type": "large_text",
+        "required": false,
+        "hiddenFieldQueryKey": "newsletter_learning_goals",
+        "placeholder": "Type your message here"
+      },
+      {
+        "label": "Submit",
+        "tag": "button",
+        "type": "submit",
+        "hiddenFieldQueryKey": "button",
+        "placeholder": "Button"
+      },
+      {
+        "label": "<p style=\"text-align: center;padding-left: 0px!important;\"><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://www.thebluedotagency.com/privacy-policy\">Privacy Policy</a> · <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://www.thebluedotagency.com/terms-and-conditions\">Terms of Service</a></p>",
+        "tag": "header",
+        "type": "h1",
+        "hiddenFieldQueryKey": "header_1",
+        "placeholder": "header"
+      }
+    ],
+    "formAction": {
+      "actionType": "2",
+      "redirectUrl": "",
+      "thankyouText": "<p style=\"text-align: center;line-height: 28px;padding-left: 0px!important;font-family: Inter, sans-serif;font-size: 18px;font-weight: 600;margin: 0;\"><strong>You’re on the list! Thanks for joining Blue Dot. I’m glad you’re here. Iris</strong></p>"
+    },
+    "autoResponder": false,
+    "isGDPRCompliant": false
+  },
+  "ViAo1PMhAnyQw97JVru8": {
+    "name": "40 Startup Skills | IG Reel Landing Page",
+    "fields": [
+      {
+        "label": "Your name",
+        "tag": "first_name",
+        "fieldKey": "your_name",
+        "type": "text",
+        "required": true,
+        "hiddenFieldQueryKey": "first_name",
+        "placeholder": "Enter your name"
+      },
+      {
+        "label": "Email",
+        "tag": "email",
+        "type": "email",
+        "required": true,
+        "hiddenFieldQueryKey": "email",
+        "placeholder": "your@email.com"
+      },
+      {
+        "label": "T & C",
+        "tag": "terms_and_conditions",
+        "type": "terms_and_conditions",
+        "required": false,
+        "hiddenFieldQueryKey": "terms_and_conditions",
+        "placeholder": "<p style=\"font-family: Inter;font-size: 16px;font-weight: 400;color: #344054FF;\">I agree to receive marketing emails from Blue Dot Agency. I can unsubscribe at any time.</p>"
+      },
+      {
+        "label": "<p>Send me the list</p>",
+        "tag": "button",
+        "type": "submit",
+        "hiddenFieldQueryKey": "button",
+        "placeholder": "Button"
+      },
+      {
+        "label": "<p style=\"text-align: center;\"><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://www.thebluedotagency.com/privacy-policy\">Privacy Policy</a> | <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://www.thebluedotagency.com/terms-and-conditions\">Terms</a></p>",
+        "tag": "header",
+        "type": "h1",
+        "hiddenFieldQueryKey": "header_1",
+        "placeholder": "header"
+      }
+    ],
+    "formAction": {
+      "actionType": "2",
+      "redirectUrl": "",
+      "thankyouText": "<h3>Check your inbox! Your 40 skills list is on its way.</h3>"
+    },
+    "autoResponder": false,
+    "isGDPRCompliant": false
+  },
+  "lApUHOJ5eAqeZKSP6skS": {
+    "name": "Automation Buddy",
+    "fields": [
+      {
+        "label": "First Name",
+        "tag": "first_name",
+        "type": "text",
+        "required": false,
+        "hiddenFieldQueryKey": "first_name",
+        "placeholder": "Enter your first name"
+      },
+      {
+        "label": "Last Name",
+        "tag": "last_name",
+        "type": "text",
+        "required": false,
+        "hiddenFieldQueryKey": "last_name",
+        "placeholder": "Enter your last name"
+      },
+      {
+        "label": "Email",
+        "tag": "email",
+        "type": "email",
+        "required": true,
+        "hiddenFieldQueryKey": "email",
+        "placeholder": "your@email.com"
+      },
+      {
+        "label": "Website",
+        "tag": "website",
+        "fieldKey": "contact.website",
+        "type": "text",
+        "required": false,
+        "hiddenFieldQueryKey": "website",
+        "placeholder": "https://yourbusiness.com"
+      },
+      {
+        "label": "Business type",
+        "tag": "e0B6zhVTGjXqm74b6dA8",
+        "fieldKey": "contact.business_type",
+        "type": "single_options",
+        "required": true,
+        "hiddenFieldQueryKey": "business_type",
+        "picklistOptions": [
+          "Home services",
+          "Clinic or med spa",
+          "Coach or consultant",
+          "Real estate",
+          "Gym or studio",
+          "Something else"
+        ]
+      },
+      {
+        "label": "Team size",
+        "tag": "dZLpRNRRRuvEYXrA6yFA",
+        "fieldKey": "contact.team_size",
+        "type": "single_options",
+        "required": true,
+        "hiddenFieldQueryKey": "team_size",
+        "picklistOptions": ["Just me", "2 to 5", "6 to 20", "More than 20"]
+      },
+      {
+        "label": "Jobs per week",
+        "tag": "eeljsN80OYHaJzdDSrXP",
+        "fieldKey": "contact.jobs_per_week",
+        "type": "single_options",
+        "required": true,
+        "hiddenFieldQueryKey": "jobs_per_week",
+        "picklistOptions": ["Under 10", "10 to 50", "50 to 200", "More than 200"]
+      },
+      {
+        "label": "Lead volume",
+        "tag": "fRSa7DsEyUg1Ci7140t9",
+        "fieldKey": "contact.lead_volume",
+        "type": "single_options",
+        "required": true,
+        "hiddenFieldQueryKey": "lead_volume",
+        "picklistOptions": ["I'm new", "Up to 2,000", "More than 2,000"]
+      },
+      {
+        "label": "Submit answers",
+        "tag": "button",
+        "type": "submit",
+        "hiddenFieldQueryKey": "button",
+        "placeholder": "Button"
+      }
+    ],
+    "formAction": {
+      "actionType": "2",
+      "redirectUrl": "",
+      "thankyouText": "<p style='font-family: Inter, sans-serif; font-size: 16px; font-weight: 600; line-height: 24px; text-align: center; margin: 0; color: #101828;'>Thanks, your answers are in.</p><p style='font-family: Inter, sans-serif; font-size: 14px; font-weight: 400; line-height: 20px; text-align: center; margin: 4px 0 0; color: #101828;'>Want to talk it through sooner? Book a call with The Blue Dot Agency.</p>"
+    },
+    "autoResponder": false,
+    "isGDPRCompliant": false
+  },
+  "qZNDLMNslVVJHbTjoqu7": {
+    "name": "Blue Dot Store | Free Shot Guide",
+    "fields": [
+      {
+        "label": "Your name",
+        "tag": "first_name",
+        "fieldKey": "your_name",
+        "type": "text",
+        "required": true,
+        "hiddenFieldQueryKey": "first_name",
+        "placeholder": "Enter your name"
+      },
+      {
+        "label": "Email",
+        "tag": "email",
+        "type": "email",
+        "required": true,
+        "hiddenFieldQueryKey": "email",
+        "placeholder": "your@email.com"
+      },
+      {
+        "label": "T & C",
+        "tag": "terms_and_conditions",
+        "type": "terms_and_conditions",
+        "required": false,
+        "hiddenFieldQueryKey": "terms_and_conditions",
+        "placeholder": "<p style=\"font-family: Inter;font-size: 16px;font-weight: 400;color: #344054FF;\">I agree to receive marketing emails from Blue Dot Agency. I can unsubscribe at any time.</p>"
+      },
+      {
+        "label": "<p>Download</p>",
+        "tag": "button",
+        "type": "submit",
+        "hiddenFieldQueryKey": "button",
+        "placeholder": "Button"
+      },
+      {
+        "label": "<p style=\"text-align: center;\"><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://www.thebluedotagency.com/privacy-policy\">Privacy Policy</a> | <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://www.thebluedotagency.com/terms-and-conditions\">Terms</a></p>",
+        "tag": "header",
+        "type": "h1",
+        "hiddenFieldQueryKey": "header_1",
+        "placeholder": "header"
+      }
+    ],
+    "formAction": {
+      "actionType": "2",
+      "redirectUrl": "",
+      "thankyouText": "<h3>Your guide is ready.</h3><p><a target=\"_blank\" rel=\"noopener\" href=\"https://www.thebluedotagency.com/assets/store/30-phone-video-shot-ideas.pdf\">Download your 30 Phone Video Shot Ideas guide</a></p>"
+    },
+    "autoResponder": false,
+    "isGDPRCompliant": false
+  },
+  "sEOTpXbNsDDSrfl0yqKg": {
+    "name": "Blue Dot | CAC Cheat Sheet",
+    "fields": [
+      {
+        "label": "Your name",
+        "tag": "first_name",
+        "fieldKey": "your_name",
+        "type": "text",
+        "required": true,
+        "hiddenFieldQueryKey": "first_name",
+        "placeholder": "Enter your name"
+      },
+      {
+        "label": "Email",
+        "tag": "email",
+        "type": "email",
+        "required": true,
+        "hiddenFieldQueryKey": "email",
+        "placeholder": "your@email.com"
+      },
+      {
+        "label": "T & C",
+        "tag": "terms_and_conditions",
+        "type": "terms_and_conditions",
+        "required": false,
+        "hiddenFieldQueryKey": "terms_and_conditions",
+        "placeholder": "<p style=\"font-family: Inter;font-size: 16px;font-weight: 400;color: #344054FF;\">I agree to receive marketing emails from Blue Dot Agency. I can unsubscribe at any time.</p>"
+      },
+      {
+        "label": "<p>Download</p>",
+        "tag": "button",
+        "type": "submit",
+        "hiddenFieldQueryKey": "button",
+        "placeholder": "Button"
+      },
+      {
+        "label": "<p style=\"text-align: center;\"><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://www.thebluedotagency.com/privacy-policy\">Privacy Policy</a> | <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://www.thebluedotagency.com/terms-and-conditions\">Terms</a></p>",
+        "tag": "header",
+        "type": "h1",
+        "hiddenFieldQueryKey": "header_1",
+        "placeholder": "header"
+      }
+    ],
+    "formAction": {
+      "actionType": "2",
+      "redirectUrl": "",
+      "thankyouText": "<h3>Check your inbox! Your CAC cheat sheet is on its way.</h3>"
+    },
+    "autoResponder": false,
+    "isGDPRCompliant": false
+  }
+}

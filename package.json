@@ -13,7 +13,8 @@
     "lint": "eslint .",
     "format": "prettier --check .",
     "format:write": "prettier --write .",
-    "dev:store": "node scripts/store/dev.mjs"
+    "dev:store": "node scripts/store/dev.mjs",
+    "test": "node --test \"scripts/test/*.test.mjs\""
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",

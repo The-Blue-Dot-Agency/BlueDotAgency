@@ -1,29 +1,39 @@
 // Automation Buddy lead relay (Vercel function).
-// The browser posts here; this forwards to the GHL inbound webhook so the
-// webhook URL never ships to visitors. Set GHL_WEBHOOK_URL in Vercel.
+// The browser posts here; this writes the lead into GoHighLevel through the GHL
+// API, so the GHL token never ships to visitors. Set GHL_PRIVATE_TOKEN in Vercel
+// (Production only): a Private Integration token with the contacts scope.
 //
-// The outgoing payload is rebuilt from an allowlist per event: unknown fields
-// are dropped, and tags, consent text, source and links are set here, never
-// taken from the request. That keeps callers from applying arbitrary GHL tags
-// (which can trigger unrelated workflows) or inventing consent wording.
+// The GHL writes are rebuilt from an allowlist per event: unknown fields are
+// dropped, and tags, consent text and source are set here, never taken from the
+// request. That keeps callers from applying arbitrary GHL tags (which can trigger
+// unrelated workflows) or inventing consent wording.
+//
+// Each lead is 3 calls: upsert the contact by email (the 4 quiz fields only),
+// add a note with the answers, then add the tags. Tags go last because a tag starts
+// the Lead capture workflow, which needs the fields already set. Two rules protect
+// contacts that already exist, since anyone can type any email:
+// - Never send `tags` on the upsert: GHL replaces every tag the contact has.
+// - Never send names, company or website: a stranger could overwrite a client's.
 import {FIX_TITLES} from '../src/lib/automationbuddy.js';
+import {ghlCustomFields} from '../src/lib/automationbuddy-ghl.js';
 import {OFFER_TITLES} from '../src/lib/automationbuddy-realestate.js';
 
 // Idea ids and titles the two quiz pages can send. Anything else is dropped, so a
-// forged request can't choose the headline text GHL puts in the visitor's email.
+// forged request can't choose the headline text that lands in the CRM.
 const IDEA_TITLES = {...FIX_TITLES, ...OFFER_TITLES};
 
-const ALLOWED_HOSTS = ['services.leadconnectorhq.com', 'hooks.leadconnectorhq.com'];
+// Fixed here, never from env or the request, so the token can only go to GHL.
+const GHL_API = 'https://services.leadconnectorhq.com';
+const GHL_VERSION = '2021-07-28';
+const GHL_LOCATION_ID = '7yMJ0hc4ep51Mo5uIocj'; // Blue Dot Live
+const GHL_TIMEOUT_MS = 9000; // shared by all 3 calls of one request
 const PRODUCTION_ORIGINS = ['https://thebluedotagency.com', 'https://www.thebluedotagency.com'];
 const MAX_BYTES = 20000;
 // Must match CONSENT_LABEL in src/lib/automationbuddy.js, the checkbox the visitor sees.
 const CONSENT_TEXT = 'Send me Blue Dot updates too. I can unsubscribe any time.';
-const MAP_LINK = 'https://thebluedotagency.com/automationbuddy';
-// Real estate leads come from /agentify, so their link goes back there.
-const AGENTIFY_LINK = 'https://thebluedotagency.com/agentify';
 const ROUTES = ['call', 'starter'];
 // Only the events and buttons the pages actually send. Anything else is
-// rejected, so a forged request can't reach other branches of the GHL workflow.
+// rejected, so a forged request can't reach other branches of the GHL workflows.
 const BUTTON_TAGS = {'book-call': 'clicked-book-call'};
 
 // Best-effort limiter. Serverless instances do not share memory, so this only
@@ -32,6 +42,8 @@ const BUTTON_TAGS = {'book-call': 'clicked-book-call'};
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMITS = {ip: 20, email: 6};
 const hits = new Map();
+// Map ids already written, so a double click or retry doesn't add a second note.
+const done = new Map();
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -50,8 +62,8 @@ export default async function handler(req, res) {
     return res.status(415).json({ok: false});
   }
 
-  const destination = webhookUrl();
-  if (!destination) return res.status(503).json({ok: false, reason: 'not-configured'});
+  const token = ghlToken();
+  if (!token) return res.status(503).json({ok: false, reason: 'not-configured'});
 
   const body = req.body;
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -76,22 +88,69 @@ export default async function handler(req, res) {
     return res.status(429).json({ok: false});
   }
 
+  const doneKey = `${payload.event}:${payload.map_id}`;
+  if (wasDone(doneKey)) return res.status(200).json({ok: true});
+
   try {
-    const response = await fetch(destination, {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({...payload, source: 'automationbuddy', received_at: new Date().toISOString()}),
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!response.ok) {
-      console.error('Automation Buddy GHL relay failed', response.status);
-      return res.status(502).json({ok: false});
-    }
+    await writeLead(payload, token);
+    markDone(doneKey);
     return res.status(200).json({ok: true});
-  } catch {
-    console.error('Automation Buddy GHL relay unavailable');
+  } catch (error) {
+    // Step name and status only: never the token, the request or GHL's response body.
+    console.error('Automation Buddy GHL write failed', error?.step || 'network', error?.status || '');
     return res.status(502).json({ok: false});
   }
+}
+
+async function writeLead(payload, token) {
+  const signal = AbortSignal.timeout(GHL_TIMEOUT_MS);
+  const upsert = await ghl(
+    'upsert',
+    '/contacts/upsert',
+    {
+      locationId: GHL_LOCATION_ID,
+      email: payload.email,
+      ...(payload.customFields?.length ? {customFields: payload.customFields} : {}),
+      source: 'Automation Buddy',
+    },
+    token,
+    signal,
+  );
+  const contactId = upsert?.contact?.id;
+  if (typeof contactId !== 'string' || !/^[A-Za-z0-9]{1,64}$/.test(contactId)) {
+    throw Object.assign(new Error('bad contact id'), {step: 'upsert-response'});
+  }
+  if (payload.note) {
+    try {
+      await ghl('note', `/contacts/${contactId}/notes`, {body: payload.note}, token, signal);
+    } catch (error) {
+      // The note is for the team; the tags still start the workflow without it.
+      console.error('Automation Buddy GHL note failed', error?.status || '');
+    }
+  }
+  await ghl('tags', `/contacts/${contactId}/tags`, {tags: payload.tags}, token, signal);
+}
+
+async function ghl(step, path, body, token, signal) {
+  let response;
+  try {
+    response = await fetch(`${GHL_API}${path}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Version: GHL_VERSION,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(body),
+      signal,
+      redirect: 'error',
+    });
+  } catch {
+    throw Object.assign(new Error('GHL unavailable'), {step});
+  }
+  if (!response.ok) throw Object.assign(new Error('GHL error'), {step, status: response.status});
+  return response.json().catch(() => null);
 }
 
 // Production domains plus this deployment's own Vercel URLs (previews),
@@ -101,13 +160,9 @@ function allowedOrigins() {
   return [...PRODUCTION_ORIGINS, ...own];
 }
 
-function webhookUrl() {
-  try {
-    const url = new URL(process.env.GHL_WEBHOOK_URL);
-    return url.protocol === 'https:' && ALLOWED_HOSTS.includes(url.hostname) ? url : null;
-  } catch {
-    return null;
-  }
+function ghlToken() {
+  const token = process.env.GHL_PRIVATE_TOKEN;
+  return typeof token === 'string' && /^[\w-]{20,200}$/.test(token) ? token : null;
 }
 
 function buildPayload(body) {
@@ -121,44 +176,75 @@ function contactPayload(body, event) {
   const mapId = cleanMapId(body.map_id);
   if (!email || !mapId) return null;
   const route = ROUTES.includes(body.route) ? body.route : '';
+  const page = body.page === 'agentify' ? 'agentify' : 'automationbuddy';
+  // Exact-match lookups against GHL_OPTIONS, so raw values are safe here.
+  const customFields = ghlCustomFields({
+    niche: body.business_type,
+    team_size: body.team_size,
+    jobs_per_week: body.jobs_per_week,
+    lead_volume: body.lead_volume,
+  });
+  const ideas = list(body.top_3_ideas, 3)
+    .filter((idea) => typeof idea?.id === 'string' && Object.hasOwn(IDEA_TITLES, idea.id))
+    .map((idea) => ({
+      title: IDEA_TITLES[idea.id].includes(idea.title) ? idea.title : IDEA_TITLES[idea.id][0],
+      right_now: text(idea.right_now, 300),
+      hours: number(idea.hours),
+    }));
   return {
     event,
     email,
-    first_name: text(body.first_name, 80),
-    business_name: text(body.business_name, 120),
-    consent: body.consent === true,
-    consent_text: CONSENT_TEXT,
     map_id: mapId,
-    map_link: body.page === 'agentify' ? AGENTIFY_LINK : MAP_LINK,
-    idempotency_key: `${mapId}:${event}`,
-    route,
-    summary: text(body.summary, 400),
-    business_type: text(body.business_type, 80),
-    sub_type: text(body.sub_type, 80),
-    lead_volume: text(body.lead_volume, 60),
-    jobs_per_week: text(body.jobs_per_week, 60),
-    revenue_range: text(body.revenue_range, 60),
-    team_size: text(body.team_size, 60),
-    tools: text(body.tools, 600),
-    busywork_picks: pains(body.busywork_picks),
-    top_pains: pains(body.top_pains),
-    top_3_ideas: list(body.top_3_ideas, 3)
-      .filter((idea) => typeof idea?.id === 'string' && Object.hasOwn(IDEA_TITLES, idea.id))
-      .map((idea) => ({
-        id: idea.id,
-        title: IDEA_TITLES[idea.id].includes(idea.title) ? idea.title : IDEA_TITLES[idea.id][0],
-        right_now: text(idea.right_now, 300),
-        result_line: text(idea.result_line, 300),
-        hours: number(idea.hours),
-      })),
-    all_matched_ids: list(body.all_matched_ids, 30).map((id) => text(id, 60)),
-    matched_starters: list(body.matched_starters, 3).map((name) => text(name, 120)),
-    estimate_1: number(body.estimate_1),
-    estimate_2: number(body.estimate_2),
-    estimate_3: number(body.estimate_3),
-    estimate_total: number(body.estimate_total),
+    customFields,
+    note: buildNote({body, mapId, page, route, ideas}),
     tags: ['automation-buddy', ...(route ? [`route-${route}`] : [])],
   };
+}
+
+// Plain text for the contact's notes. Every value goes through text() or number(),
+// and idea titles come from IDEA_TITLES, never from the request.
+function buildNote({body, mapId, page, route, ideas}) {
+  const line = (label, value) => (value === '' || value === null || value === undefined ? '' : `${label}: ${value}`);
+  const estimates = ['estimate_1', 'estimate_2', 'estimate_3', 'estimate_total']
+    .map((key) => [key, number(body[key])])
+    .filter(([, value]) => value !== null)
+    .map(([key, value]) => `${key} ${value}`)
+    .join(', ');
+  const painText = pains(body.top_pains)
+    .concat(pains(body.busywork_picks))
+    .map((pain) => (typeof pain === 'string' ? pain : pain.label))
+    .filter(Boolean)
+    .join(', ');
+  return [
+    `Automation Buddy (/${page}), map ${mapId}`,
+    line('Summary', text(body.summary, 400)),
+    ...ideas.map((idea, i) =>
+      [`Fix ${i + 1}: ${idea.title}`, idea.right_now, idea.hours === null ? '' : `${idea.hours} h`]
+        .filter(Boolean)
+        .join(' | '),
+    ),
+    line('Business type', text(body.business_type, 80)),
+    line('Sub type', text(body.sub_type, 80)),
+    line('Team size', text(body.team_size, 60)),
+    line('Lead volume', text(body.lead_volume, 60)),
+    line('Jobs per week', text(body.jobs_per_week, 60)),
+    line('Revenue', text(body.revenue_range, 60)),
+    line('Tools', text(body.tools, 600)),
+    line('Pains', painText),
+    line(
+      'Matched starters',
+      list(body.matched_starters, 3)
+        .map((name) => text(name, 120))
+        .filter(Boolean)
+        .join(', '),
+    ),
+    line('Estimates', estimates),
+    line('Route', route),
+    `Marketing consent: ${body.consent === true ? 'yes' : 'no'} ("${CONSENT_TEXT}") at ${new Date().toISOString()}`,
+  ]
+    .filter(Boolean)
+    .join('\n')
+    .slice(0, 4000);
 }
 
 function clickPayload(body) {
@@ -167,7 +253,7 @@ function clickPayload(body) {
   const button = typeof body.button === 'string' ? body.button : '';
   const tag = Object.hasOwn(BUTTON_TAGS, button) ? BUTTON_TAGS[button] : null;
   if (!email || !mapId || !tag) return null;
-  return {event: 'click', email, map_id: mapId, button, tags: [tag]};
+  return {event: 'click', email, map_id: mapId, tags: [tag]};
 }
 
 function cleanEmail(value) {
@@ -223,4 +309,14 @@ function limited(key, max) {
     hits.delete(oldest);
   }
   return recent.length > max;
+}
+
+function wasDone(key) {
+  const time = done.get(key);
+  return time !== undefined && Date.now() - time < RATE_WINDOW_MS;
+}
+
+function markDone(key) {
+  done.set(key, Date.now());
+  if (done.size > 5000) done.delete(done.keys().next().value);
 }

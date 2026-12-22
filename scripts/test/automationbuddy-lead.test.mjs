@@ -141,3 +141,18 @@ test('a bad contact id from GHL is not put in a URL', async () => {
   assert.equal((await post(quiz())).statusCode, 502);
   assert.equal(calls.length, 1);
 });
+
+test('a GHL error logs its short message, never emails or tokens', async () => {
+  const logged = [];
+  const realError = console.error;
+  console.error = (...args) => logged.push(args.join(' '));
+  globalThis.fetch = async () =>
+    new Response(JSON.stringify({message: 'Invalid JWT for a@b.co pit-1234567890abcdef1234567890ab'}), {status: 401});
+  try {
+    assert.equal((await post(quiz())).statusCode, 502);
+  } finally {
+    console.error = realError;
+  }
+  assert.equal(logged.length, 1);
+  assert.match(logged[0], /upsert 401 Invalid JWT for \[email\] \[redacted\]/);
+});

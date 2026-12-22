@@ -96,8 +96,14 @@ export default async function handler(req, res) {
     markDone(doneKey);
     return res.status(200).json({ok: true});
   } catch (error) {
-    // Step name and status only: never the token, the request or GHL's response body.
-    console.error('Automation Buddy GHL write failed', error?.step || 'network', error?.status || '');
+    // Step, status and GHL's short error message only: never the token, the request
+    // or the rest of GHL's response, which can echo contact data.
+    console.error(
+      'Automation Buddy GHL write failed',
+      error?.step || 'network',
+      error?.status || '',
+      error?.reason || '',
+    );
     return res.status(502).json({ok: false});
   }
 }
@@ -149,7 +155,9 @@ async function ghl(step, path, body, token, signal) {
   } catch {
     throw Object.assign(new Error('GHL unavailable'), {step});
   }
-  if (!response.ok) throw Object.assign(new Error('GHL error'), {step, status: response.status});
+  if (!response.ok) {
+    throw Object.assign(new Error('GHL error'), {step, status: response.status, reason: await ghlReason(response)});
+  }
   return response.json().catch(() => null);
 }
 
@@ -319,4 +327,19 @@ function wasDone(key) {
 function markDone(key) {
   done.set(key, Date.now());
   if (done.size > 5000) done.delete(done.keys().next().value);
+}
+
+// GHL's error `message` (for example "Invalid JWT"), cut short and stripped of
+// anything that looks like an email or a token, so a log line can't leak either.
+async function ghlReason(response) {
+  try {
+    const {message} = await response.json();
+    const reason = Array.isArray(message) ? message.join('; ') : String(message ?? '');
+    return reason
+      .replace(/[^\s@]+@[^\s@]+/g, '[email]')
+      .replace(/\b(?:pit-|Bearer\s+)?[\w-]{24,}\b/g, '[redacted]')
+      .slice(0, 160);
+  } catch {
+    return '';
+  }
 }

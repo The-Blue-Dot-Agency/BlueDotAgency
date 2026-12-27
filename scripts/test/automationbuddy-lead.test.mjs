@@ -102,7 +102,7 @@ test('a booking click only adds its tag', async () => {
   assert.equal(res.statusCode, 200);
   assert.equal(calls.length, 2);
   assert.ok(!('customFields' in calls[0].body));
-  assert.deepEqual(calls[1].body.tags, ['clicked-book-call']);
+  assert.deepEqual(calls[1].body.tags, ['clicked-booking']);
 });
 
 test('the same map is written once', async () => {

@@ -75,7 +75,7 @@ Still to do, each with Randy's OK:
 
 - Randy creates the token (Settings → Private Integrations, contacts scope only) and sets `GHL_PRIVATE_TOKEN` in Vercel for Production only, marked Sensitive. Done 2026-12-20; `GHL_WEBHOOK_URL` and the webhook code are removed.
 - Change the `f3422279` trigger from "Form submitted" to "Contact tag added: `automation-buddy`". A tag trigger fires only when the tag is new, so a returning visitor won't start it again.
-- Booking clicks still send `clicked-book-call`. The Hand-raiser listens for `clicked-booking`. Changing the tag would start the Hand-raiser, so that's Randy's call.
+- Booking clicks now send `clicked-booking` (branch `fix/clicked-booking-tag`, 2026-12-26), which starts the Hand-raiser. Not deployed until approved.
 - The email to the visitor is still open.
 
 **Side effect until the token is set:** new Buddy contacts don't get the `automation-buddy` tag. So `faa05831` (Auto-enroll new contacts) enrolls them as manual entries after 10 minutes: `src-manual`, `entry_point` = `manual`, SMS DND on.

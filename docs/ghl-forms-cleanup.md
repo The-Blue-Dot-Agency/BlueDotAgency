@@ -40,7 +40,7 @@ Not affected: the booking calendar `84uGAB8xpgv8JhNiVShL`, which isn't a form.
 - **No consent field:** the quiz's checkbox ("Send me Blue Dot updates too. I can unsubscribe any time.") has nowhere to go. Add a checkbox field with that wording.
 - **Lost protections:** an embedded form skips the relay's honeypot, rate limits and length limits. Turn on the form's captcha.
 - **No email to the visitor:** the quiz says the fixes are emailed, but the old form had its autoresponder off and the workflow sent the visitor nothing.
-- **Booking-click tag mismatch:** the quiz sends the tag `clicked-book-call`, but the Hand-raiser workflow listens for `clicked-booking`. Choose how to send booking clicks, if at all.
+- **Booking-click tag mismatch:** fixed on branch `fix/clicked-booking-tag` (2026-12-26): the quiz sends `clicked-booking`. Needs deploy approval.
 - **Webhook removed (2026-12-20):** the relay's webhook code is gone and `GHL_WEBHOOK_URL` was deleted from Vercel.
 
 ### Blue Dot Newsletter Signup (footer)

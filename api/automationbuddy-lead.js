@@ -34,7 +34,7 @@ const CONSENT_TEXT = 'Send me Blue Dot updates too. I can unsubscribe any time.'
 const ROUTES = ['call', 'starter'];
 // Only the events and buttons the pages actually send. Anything else is
 // rejected, so a forged request can't reach other branches of the GHL workflows.
-const BUTTON_TAGS = {'book-call': 'clicked-book-call'};
+const BUTTON_TAGS = {'book-call': 'clicked-booking'}; // starts the GHL Hand-raiser workflow
 
 // Best-effort limiter. Serverless instances do not share memory, so this only
 // slows bursts that hit one instance; pair it with a Vercel WAF rate-limit rule

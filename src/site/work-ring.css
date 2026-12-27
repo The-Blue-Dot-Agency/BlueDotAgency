@@ -111,6 +111,8 @@
   /* Top, not center: the list's height changes as it opens and must not move the button. */
   align-items: flex-start;
   gap: 6px;
+  /* left: 50% would otherwise cap the menu at half the page and wrap it onto 2 lines. */
+  width: max-content;
   max-width: calc(100% - 32px);
   transform: translateX(-50%);
 }

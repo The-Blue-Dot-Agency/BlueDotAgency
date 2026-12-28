@@ -46,11 +46,11 @@ const PAINS = {
 // Every pick-from-a-list question ends with Other. Iris asks what it means on the call,
 // so otherPicks() lists them in the GHL summary where she can spot them.
 // Picking Other shows an optional text box on the same screen (answers.other[key]).
-const OTHER = 'Other';
+export const OTHER = 'Other';
 export const OTHER_MAX = 100;
 
 // Screen 1 splits the quiz. Each role gets its own questions, diagnosis and fixes.
-const ROLES = {solo: 'Solo agent', team: 'Team lead', broker: 'Broker or owner'};
+export const ROLES = {solo: 'Solo agent', team: 'Team lead', broker: 'Broker or owner'};
 
 function pathFor(answers) {
   if (answers.role === ROLES.solo) return 'solo';
@@ -424,6 +424,7 @@ export async function sendPlan({email, consent, website, mapId, answers}) {
         sub_type: answers.role,
         team_size: pathFor(answers) === 'broker' ? answers.agent_count : answers.team_size,
         lead_volume: num(answers, 'leads_per_month') === null ? '' : `${num(answers, 'leads_per_month')} a month`,
+        leads_per_month: num(answers, 'leads_per_month'),
         tools: `CRM: ${(answers.crm || []).join(', ')}. Sources: ${(answers.sources || []).join(', ')}`,
         top_pains: [answers.pain],
         top_3_ideas: offers.map(({id, title, right_now}) => ({id, title, right_now})),

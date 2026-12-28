@@ -14,6 +14,7 @@ export default defineConfig({
         about: `${root}about/index.html`,
         skills: `${root}skills/index.html`,
         startupSkills: `${root}startup-skills/index.html`,
+        immersive3d: `${root}3d/index.html`,
         starterKit: `${root}starter-kit/index.html`,
         automationBuddy: `${root}automationbuddy/index.html`,
         agentify: `${root}agentify/index.html`,

@@ -111,6 +111,8 @@
   /* Top, not center: the list's height changes as it opens and must not move the button. */
   align-items: flex-start;
   gap: 6px;
+  /* left: 50% would otherwise cap the menu at half the page and wrap it onto 2 lines. */
+  width: max-content;
   max-width: calc(100% - 32px);
   transform: translateX(-50%);
 }
@@ -457,7 +459,8 @@
   margin-top: -80px;
   padding-top: 0;
 }
-/* Project names under the ring: the keyboard and screen reader way in. */
+/* Genres under the ring, then the chosen genre's projects: the keyboard and screen reader way in. */
+.wr-genres,
 .wr-names {
   display: flex;
   flex-wrap: wrap;
@@ -467,6 +470,11 @@
   padding: 0 16px;
   list-style: none;
 }
+/* Holds its height while empty, so picking a genre does not push the page down. */
+.wr-names {
+  min-height: 44px;
+}
+.wr-genres button,
 .wr-names button {
   min-height: 44px;
   padding: 0 2px;
@@ -478,10 +486,24 @@
   cursor: pointer;
   transition: color 0.2s ease;
 }
+.wr-genres button {
+  font-size: 17px;
+  font-weight: 500;
+}
+.wr-genres button:hover,
+.wr-genres button:focus-visible,
+.wr-genres button[aria-pressed='true'],
 .wr-names button:hover,
 .wr-names button:focus-visible {
   color: var(--text);
 }
+.wr-genres button[aria-pressed='true'] {
+  text-decoration: underline;
+  text-decoration-color: var(--mark-blue);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 8px;
+}
+.wr-genres button:focus-visible,
 .wr-names button:focus-visible {
   outline: 2px solid var(--mark-blue);
   outline-offset: 2px;

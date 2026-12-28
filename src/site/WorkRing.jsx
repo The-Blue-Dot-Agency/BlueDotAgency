@@ -1,6 +1,6 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {arrangeCards} from '../lib/ring-order.js';
-import {cardSrc, categories, pageSrc, portfolio, posterSrc, sceneSrc, videoSrc} from './portfolio.js';
+import {cardSrc, categories, genres, pageSrc, portfolio, posterSrc, sceneSrc, videoSrc} from './portfolio.js';
 import './work-ring.css';
 
 // Read when needed, not at import, so it follows the setting if it changes.
@@ -36,6 +36,10 @@ function placePeek(el, b, sw, sh) {
 
 const projects = portfolio.filter((p) => !p.hidden);
 const shownCategories = categories.filter((c) => projects.some((p) => p.tags?.includes(c)));
+const shownGenres = genres.filter((g) => projects.some((p) => p.genre === g));
+// The menu above the ring and the genre row below it share one filter.
+const inFilter = (project, filter) =>
+  filter === 'All' || project.genre === filter || Boolean(project.tags?.includes(filter));
 
 function CaseStudy({project, onClose, heroRef}) {
   const i = projects.indexOf(project);
@@ -280,8 +284,11 @@ export function WorkRing() {
   // Pull the card out, bring it to the middle, flip it open, land on the project.
   const openCard = async (button, card) => {
     const m = motionRef.current;
-    // Cards are hidden from assistive tech, so focus returns to the project's name.
-    openerRef.current = stageRef.current.parentElement.querySelector(`.wr-names [data-id="${card.project.id}"]`);
+    // Cards are hidden from assistive tech, so focus returns to the project's name, or its genre when names are closed.
+    const section = stageRef.current.parentElement;
+    openerRef.current =
+      section.querySelector(`.wr-names [data-id="${card.project.id}"]`) ||
+      section.querySelector(`.wr-genres [data-genre="${card.project.genre}"]`);
     if (reducedMotion()) {
       showDialog(card.project);
       return;
@@ -423,10 +430,8 @@ export function WorkRing() {
               key={`${card.project.id}-${card.n}`}
               type="button"
               data-i={i}
-              className={`wr-card${
-                category === 'All' ? '' : card.project.tags?.includes(category) ? ' is-in' : ' is-out'
-              }`}
-              // Pointer only: keyboard and screen reader users get the name list below.
+              className={`wr-card${category === 'All' ? '' : inFilter(card.project, category) ? ' is-in' : ' is-out'}`}
+              // Pointer only: keyboard and screen reader users get the genres and names below.
               tabIndex={-1}
               aria-hidden="true"
               onClick={(e) => {
@@ -459,23 +464,37 @@ export function WorkRing() {
           )}
         </div>
       </div>
-      <ul className="wr-names" aria-label="Projects">
-        {projects
-          .filter((p) => category === 'All' || p.tags?.includes(category))
-          .map((p) => (
-            <li key={p.id}>
-              <button
-                type="button"
-                data-id={p.id}
-                onClick={(e) => {
-                  openerRef.current = e.currentTarget;
-                  showDialog(p);
-                }}
-              >
-                {p.name}
-              </button>
-            </li>
-          ))}
+      <div className="wr-genres" role="group" aria-label="Show a genre">
+        {shownGenres.map((g) => (
+          <button
+            key={g}
+            type="button"
+            data-genre={g}
+            aria-pressed={category === g}
+            onClick={() => setCategory(category === g ? 'All' : g)}
+          >
+            {g}
+          </button>
+        ))}
+      </div>
+      <ul className="wr-names" aria-label={category === 'All' ? 'Projects' : `Projects in ${category}`}>
+        {category !== 'All' &&
+          projects
+            .filter((p) => inFilter(p, category))
+            .map((p) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  data-id={p.id}
+                  onClick={(e) => {
+                    openerRef.current = e.currentTarget;
+                    showDialog(p);
+                  }}
+                >
+                  {p.name}
+                </button>
+              </li>
+            ))}
       </ul>
       <dialog
         ref={dialogRef}

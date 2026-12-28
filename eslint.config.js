@@ -9,7 +9,7 @@ const browserCode = ['src/**/*.{js,jsx}'];
 const nodeCode = ['api/**/*.js', 'scripts/**/*.mjs', '*.config.js'];
 
 export default [
-  {ignores: ['dist/**', 'node_modules/**', 'security-reports/**']},
+  {ignores: ['dist/**', 'node_modules/**', 'security-reports/**', 'public/walkthrough/**']},
   js.configs.recommended,
 
   // Every file: plain JavaScript habits.

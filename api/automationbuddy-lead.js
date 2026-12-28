@@ -15,7 +15,7 @@
 // - Never send `tags` on the upsert: GHL replaces every tag the contact has.
 // - Never send names, company or website: a stranger could overwrite a client's.
 import {FIX_TITLES} from '../src/lib/automationbuddy.js';
-import {ghlCustomFields} from '../src/lib/automationbuddy-ghl.js';
+import {agentifyGhlCustomFields, ghlCustomFields} from '../src/lib/automationbuddy-ghl.js';
 import {OFFER_TITLES} from '../src/lib/automationbuddy-realestate.js';
 
 // Idea ids and titles the two quiz pages can send. Anything else is dropped, so a
@@ -185,13 +185,20 @@ function contactPayload(body, event) {
   if (!email || !mapId) return null;
   const route = ROUTES.includes(body.route) ? body.route : '';
   const page = body.page === 'agentify' ? 'agentify' : 'automationbuddy';
-  // Exact-match lookups against GHL_OPTIONS, so raw values are safe here.
-  const customFields = ghlCustomFields({
-    niche: body.business_type,
-    team_size: body.team_size,
-    jobs_per_week: body.jobs_per_week,
-    lead_volume: body.lead_volume,
-  });
+  // Exact-match lookups and fixed outputs, so raw values are safe here.
+  const customFields =
+    page === 'agentify'
+      ? agentifyGhlCustomFields({
+          role: body.sub_type,
+          team_size: body.team_size,
+          leads_per_month: number(body.leads_per_month),
+        })
+      : ghlCustomFields({
+          niche: body.business_type,
+          team_size: body.team_size,
+          jobs_per_week: body.jobs_per_week,
+          lead_volume: body.lead_volume,
+        });
   const ideas = list(body.top_3_ideas, 3)
     .filter((idea) => typeof idea?.id === 'string' && Object.hasOwn(IDEA_TITLES, idea.id))
     .map((idea) => ({

@@ -8,3 +8,11 @@
 - To rebuild it, use the `3d-home-walkthrough` skill (`sample/` is this house), then bundle the page script and swap the CDN import for the bundle.
 
 The other ring project, A Real Home In 3D, is pictures and a short film only. Never publish the full model of a real home here: it shows the layout, and this repo is public.
+
+## The sales page
+
+`/3d` (`3d/index.html`) is the noindex landing page for LinkedIn outreach. `/3D` redirects to it, because Vercel paths are case-sensitive. It was built from the Claude Design file "Immersive Real Estate landing page".
+
+- Fonts, film controls and the utm_ pass-through live in `src/landing/3d-fonts.css` and `src/landing/3d.js`. Pictures are in `public/assets/blue-dot/3d/`.
+- Package buttons open the booking calendar. There is no checkout yet.
+- Prices and the 1 day promise are written in the page itself.

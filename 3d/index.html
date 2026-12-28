@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Immersive Real Estate | The Blue Dot Agency</title>
+    <meta name="description" content="Walk through a home in your browser. 3D home tours with 1 day turnarounds." />
+    <meta name="robots" content="noindex,follow" />
+    <link rel="canonical" href="https://www.thebluedotagency.com/3d" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" href="/assets/blue-dot/favicon-512.png" sizes="512x512" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="The Blue Dot Agency" />
+    <meta property="og:url" content="https://www.thebluedotagency.com/3d" />
+    <meta property="og:title" content="Immersive Real Estate" />
+    <meta property="og:description" content="Walk through a home in your browser. 1 day turnarounds." />
+    <meta property="og:image" content="https://www.thebluedotagency.com/assets/blue-dot/3d/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="627" />
+    <meta property="og:image:alt" content="An invented 3D home seen from above with the roof off" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#45456a" />
+    <link rel="stylesheet" href="/src/landing/3d-fonts.css" />
+    <style>
+      :root {
+        --dusk: #45456a;
+        --ice: #8fd0ff;
+        --display: 'Dela Gothic One', 'Inter Variable', sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        background: var(--dusk);
+        color: #fff;
+        font:
+          500 18px/1.5 'Inter Variable',
+          system-ui,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      a {
+        color: inherit;
+      }
+      a:focus-visible,
+      button:focus-visible {
+        outline: 3px solid var(--ice);
+        outline-offset: 3px;
+      }
+      .wrap {
+        max-width: 1328px;
+        margin: 0 auto;
+        padding: 112px 24px;
+      }
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px 32px;
+      }
+      header.wrap {
+        padding-block: 24px 0;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 48px;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 28px;
+        font-weight: 600;
+      }
+      nav a {
+        padding: 10px 0;
+        text-decoration: none;
+      }
+      nav a:hover,
+      footer a:hover {
+        color: var(--ice);
+      }
+      h1,
+      h2,
+      .price {
+        font-family: var(--display);
+        font-weight: 400;
+        line-height: 1.05;
+      }
+      h1 {
+        font-size: clamp(44px, 7.1vw, 102px);
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+      }
+      h2 {
+        font-size: clamp(36px, 4.6vw, 66px);
+      }
+      .hero {
+        padding-top: 40px;
+      }
+      .hero .bar {
+        gap: 20px 40px;
+        margin: 24px 0 36px;
+      }
+      .promise {
+        font-size: clamp(22px, 2.2vw, 30px);
+        line-height: 1.3;
+        font-weight: 600;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 56px;
+        padding: 0 28px;
+        border-radius: 10px;
+        background: #000;
+        color: #fff;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      .btn.light {
+        background: #fff;
+        color: #000;
+      }
+      .btn.ice {
+        background: var(--ice);
+        color: #000;
+      }
+      figure {
+        padding: clamp(8px, 1.1vw, 16px);
+        border-radius: 14px;
+        background: #000;
+        color: #fff;
+      }
+      .frame {
+        position: relative;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+        border-radius: 6px;
+      }
+      .frame img,
+      .frame video,
+      .card img {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        object-fit: contain;
+      }
+      figcaption {
+        position: absolute;
+        left: max(12px, 2.4%);
+        bottom: max(12px, 2%);
+        padding: 10px 16px;
+        border-radius: 10px;
+        background: #000;
+        font-weight: 700;
+        line-height: 1.3;
+      }
+      .rail {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        display: grid;
+        gap: 8px;
+      }
+      .rail button {
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 46px;
+        padding: 0;
+        border: 0;
+        border-radius: 8px;
+        background: #000;
+        color: #fff;
+        cursor: pointer;
+      }
+      .rail svg {
+        width: 22px;
+        height: 22px;
+      }
+      #film-toggle .on,
+      #film-toggle.paused .off {
+        display: none;
+      }
+      #film-toggle.paused .on {
+        display: block;
+      }
+      .white {
+        background: #fff;
+        color: #000;
+      }
+      .black {
+        background: #000;
+      }
+      .split {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 40px 56px;
+      }
+      .split figure {
+        flex: 999 1 min(100%, 640px);
+        min-width: 0;
+      }
+      .split > div {
+        flex: 1 1 300px;
+      }
+      .split h2 {
+        font-size: clamp(32px, 3.4vw, 48px);
+      }
+      .split p {
+        margin-top: 20px;
+        font-size: 20px;
+      }
+      .steps {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 40px 56px;
+        margin-top: 56px;
+        padding: 0;
+        list-style: none;
+      }
+      .steps li {
+        flex: 1 1 280px;
+      }
+      .steps h3 {
+        color: var(--ice);
+        font-size: 26px;
+        line-height: 1.25;
+      }
+      .steps p,
+      .card p {
+        margin-top: 12px;
+        font-size: 19px;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+        gap: 32px;
+        margin-top: 48px;
+      }
+      .card {
+        display: flex;
+        flex-direction: column;
+        padding: 16px;
+        border-radius: 14px;
+      }
+      .card img {
+        border-radius: 6px;
+      }
+      .card > div {
+        display: flex;
+        flex-direction: column;
+        flex-grow: 1;
+        padding: 28px 16px 16px;
+      }
+      .card .bar {
+        align-items: baseline;
+        gap: 4px 24px;
+      }
+      .card h3 {
+        font-size: 30px;
+        line-height: 1.2;
+      }
+      .card .price {
+        margin: 0;
+        font-size: 56px;
+      }
+      .card .btn {
+        min-height: 60px;
+        margin-top: auto;
+        font-size: 19px;
+      }
+      .card p:last-of-type {
+        margin-bottom: 28px;
+      }
+      .card strong {
+        color: var(--ice);
+      }
+      .fine {
+        margin-top: 32px;
+        font-size: 16px;
+      }
+      footer .wrap {
+        padding-block: 40px;
+      }
+      footer a {
+        padding: 10px 0;
+      }
+      @media (max-width: 640px) {
+        .wrap {
+          padding-block: 72px;
+        }
+        .actions,
+        .actions .btn {
+          width: 100%;
+        }
+        figcaption {
+          padding: 6px 10px;
+          font-size: 15px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="wrap bar">
+      <a class="brand" href="/">
+        <img src="/assets/blue-dot/3d/mark.svg" alt="" width="48" height="48" />
+        The Blue Dot Agency
+      </a>
+      <nav aria-label="Page">
+        <a href="#tours">Tours</a>
+        <a href="#how">How It Works</a>
+        <a href="#packages">Packages</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="wrap hero">
+        <h1>Immersive Real Estate</h1>
+        <div class="bar">
+          <p class="promise">1 day turnarounds.</p>
+          <div class="actions">
+            <a class="btn" href="#packages">See Packages</a>
+            <a class="btn light" href="/walkthrough/juniper-house">Walk Inside A Home</a>
+          </div>
+        </div>
+        <figure id="tours">
+          <div class="frame">
+            <img
+              src="/assets/blue-dot/3d/kitchen-2560.webp"
+              srcset="/assets/blue-dot/3d/kitchen-1280.webp 1280w, /assets/blue-dot/3d/kitchen-2560.webp 2560w"
+              sizes="(max-width: 1328px) 94vw, 1250px"
+              width="2560"
+              height="1440"
+              alt="Juniper House kitchen in 3D, with a navy island, three wood stools and green curtains"
+              fetchpriority="high"
+            />
+            <figcaption>Juniper House, a home we invented</figcaption>
+          </div>
+        </figure>
+      </section>
+
+      <section class="white">
+        <div class="wrap split">
+          <figure>
+            <div class="frame">
+              <video
+                id="film"
+                src="/assets/blue-dot/work/real-home/film.mp4"
+                poster="/assets/blue-dot/work/real-home/poster.webp"
+                width="1280"
+                height="720"
+                preload="metadata"
+                muted
+                loop
+                playsinline
+                aria-label="Film of a real home rebuilt in 3D, from day to evening"
+              ></video>
+              <div class="rail">
+                <button id="film-toggle" class="paused" type="button" aria-label="Play the film">
+                  <svg class="off" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M6 4h4v16H6zM14 4h4v16h-4z" />
+                  </svg>
+                  <svg class="on" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M7 4l13 8-13 8z" />
+                  </svg>
+                </button>
+                <button id="film-restart" type="button" aria-label="Start the film again">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 5v5h5" />
+                    <path d="M4.6 10A8 8 0 1 1 4 13" />
+                  </svg>
+                </button>
+              </div>
+              <figcaption>A Real Home</figcaption>
+            </div>
+          </figure>
+          <div>
+            <h2>Rebuilt From A Real House</h2>
+            <p>This one started as a floor plan, listing photos and a phone video. Watch it go from day to evening.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="how" class="black">
+        <div class="wrap">
+          <h2 style="max-width: 16ch">Send It Today. Walk It Tomorrow.</h2>
+          <ol class="steps">
+            <li>
+              <h3>You send 3 things</h3>
+              <p>The floor plan, your listing photos and a phone video walking through the home.</p>
+            </li>
+            <li>
+              <h3>We build it in 1 day</h3>
+              <p>The day starts when all 3 are in. We match the rooms, the finishes and the furniture.</p>
+            </li>
+            <li>
+              <h3>You get a link</h3>
+              <p>
+                Buyers walk the home in a browser, take a guided tour, see it from above and switch from day to evening.
+              </p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="packages" class="wrap">
+        <h2>Packages</h2>
+        <div class="cards">
+          <article class="card white">
+            <img
+              src="/assets/blue-dot/3d/above-day-1280.webp"
+              width="1280"
+              height="720"
+              loading="lazy"
+              alt="Juniper House seen from above by day"
+            />
+            <div>
+              <div class="bar">
+                <h3>One Tour</h3>
+                <p class="price">$300</p>
+              </div>
+              <p>1 home, walkable from any browser. 1 day turnaround.</p>
+              <a
+                class="btn"
+                data-booking
+                href="https://api.leadconnectorhq.com/widget/booking/84uGAB8xpgv8JhNiVShL"
+                rel="noopener"
+                >Book One Tour</a
+              >
+            </div>
+          </article>
+          <article class="card black">
+            <img
+              src="/assets/blue-dot/3d/above-evening-1280.webp"
+              width="1280"
+              height="720"
+              loading="lazy"
+              alt="Juniper House seen from above in the evening"
+            />
+            <div>
+              <div class="bar">
+                <h3>Investor Package</h3>
+                <p class="price">$500</p>
+              </div>
+              <p>3 tours for 3 homes. <strong>Save $400</strong> over buying 3 single tours.</p>
+              <a
+                class="btn ice"
+                data-booking
+                href="https://api.leadconnectorhq.com/widget/booking/84uGAB8xpgv8JhNiVShL"
+                rel="noopener"
+                >Book Investor Package</a
+              >
+            </div>
+          </article>
+        </div>
+        <p class="fine">Tours are artist renderings, not exact measurements.</p>
+      </section>
+    </main>
+
+    <footer class="black">
+      <div class="wrap bar">
+        <span>The Blue Dot Agency, Las Vegas</span>
+        <a href="/privacy-policy">Privacy Policy</a>
+        <a href="mailto:team@thebluedotagency.com">team@thebluedotagency.com</a>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/landing/3d.js"></script>
+  </body>
+</html>

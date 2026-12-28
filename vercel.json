@@ -20,6 +20,11 @@
       "permanent": false
     },
     {
+      "source": "/3D",
+      "destination": "/3d",
+      "permanent": false
+    },
+    {
       "source": "/automationbuddy/real-estate",
       "destination": "/agentify",
       "permanent": false

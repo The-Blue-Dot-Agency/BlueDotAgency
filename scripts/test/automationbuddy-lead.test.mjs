@@ -88,11 +88,11 @@ test('the upsert never sends tags or identity fields (protects existing contacts
   assert.deepEqual(calls[2].body.tags, ['automation-buddy', 'route-call']);
 });
 
-test('agentify answers outside the GHL options are left out', async () => {
+test('agentify ignores quiz-style volume strings and leaves blank numbers out', async () => {
   await post(quiz({page: 'agentify', business_type: 'Real estate', team_size: '6 to 15', lead_volume: '40 a month'}));
   assert.deepEqual(
     calls[0].body.customFields.map((f) => f.fieldValue),
-    ['Real estate', '10 to 50'],
+    ['Real estate', '6 to 20'],
   );
   assert.match(calls[1].body.body, /\/agentify/);
 });
@@ -155,4 +155,24 @@ test('a GHL error logs its short message, never emails or tokens', async () => {
   }
   assert.equal(logged.length, 1);
   assert.match(logged[0], /upsert 401 Invalid JWT for \[email\] \[redacted\]/);
+});
+
+test('an /agentify lead writes the mapped real estate fields', async () => {
+  const res = await post(
+    quiz({
+      page: 'agentify',
+      business_type: 'Home services', // ignored: /agentify is always Real estate
+      sub_type: 'Team lead',
+      team_size: '6 to 15',
+      lead_volume: '60 a month',
+      leads_per_month: 60,
+      jobs_per_week: undefined,
+    }),
+  );
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(
+    calls[0].body.customFields.map((f) => f.fieldValue),
+    ['Real estate', '6 to 20', '10 to 50', 'Up to 2,000'],
+  );
+  assert.match(calls[1].body.body, /Lead volume: 60 a month/);
 });

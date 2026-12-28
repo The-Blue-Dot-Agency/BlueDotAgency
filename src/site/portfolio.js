@@ -13,6 +13,7 @@
 // `video: true` plays film.mp4 from the project folder as the first block on the case study.
 // `tags` puts a project under the category buttons at the top right of the ring.
 // A category only shows once at least one visible project has it.
+// `genre` puts a project under one of the genres in the row below the ring.
 //
 // `kind` on each card keeps look-alike cards apart in the ring, so two "aa" cards
 // or two "palette" cards never sit next to each other. Use one of:
@@ -24,11 +25,20 @@ export const categories = [
   'Websites',
   'Brand Books',
   'Apps',
-  'Real Estate 3D Walkthroughs',
+  '3D Homes',
   'Commercials',
   'Email Campaigns',
   'AI Video',
   'Passion Projects',
+];
+
+// The row under the ring. Each project belongs to one genre. A genre only shows once a visible project has it.
+export const genres = [
+  'Real Estate 3D Walkthroughs',
+  'Personal Brands',
+  'Business Apps',
+  'Product Websites',
+  'AI Films',
 ];
 
 const base = (folder) => `/assets/blue-dot/work/${folder}`;
@@ -41,6 +51,7 @@ export const portfolio = [
     year: '2026',
     category: 'Brand Identity',
     tags: ['Brand Books', 'Websites'],
+    genre: 'Personal Brands',
     made: 'Logo, brand book, book cover, speaker website',
     text: [
       'A brand for a debate champion who speaks to students, youth groups and teams.',
@@ -56,6 +67,7 @@ export const portfolio = [
     year: '2026',
     category: 'Personal Brand',
     tags: ['Websites', 'Brand Books'],
+    genre: 'Personal Brands',
     made: 'Personal brand website, brand book',
     text: [
       'A personal brand for the founder of a medical tech company.',
@@ -71,6 +83,7 @@ export const portfolio = [
     year: '2026',
     category: 'App and Brand',
     tags: ['Apps', 'Brand Books'],
+    genre: 'Business Apps',
     made: 'Scheduling app, brand book',
     text: [
       'A custom scheduling app that plans each month of cleanings from client routines, for a family-run housekeeping business.',
@@ -86,6 +99,7 @@ export const portfolio = [
     year: '2026',
     category: 'Website',
     tags: ['Websites'],
+    genre: 'Product Websites',
     made: 'Brand website with age gate, product pages, store finder and scratch-off discount',
     link: {label: 'Visit the site', href: 'https://whiteoutv2.vercel.app/'},
     text: [
@@ -101,7 +115,8 @@ export const portfolio = [
     name: 'Juniper House',
     year: '2026',
     category: '3D Walkthrough',
-    tags: ['Real Estate 3D Walkthroughs', 'Websites'],
+    tags: ['3D Homes', 'Websites'],
+    genre: 'Real Estate 3D Walkthroughs',
     made: 'Walkable 3D home, guided tour, dollhouse view, day and evening light',
     link: {label: 'Walk through it', href: '/walkthrough/juniper-house'},
     text: [
@@ -117,7 +132,8 @@ export const portfolio = [
     name: 'A Real Home In 3D',
     year: '2026',
     category: '3D Home Model',
-    tags: ['Real Estate 3D Walkthroughs'],
+    tags: ['3D Homes'],
+    genre: 'Real Estate 3D Walkthroughs',
     made: '3D model from a floor plan, photos and a phone video',
     text: [
       'A real rental home, rebuilt in 3D from its floor plan, photos and one phone video.',
@@ -134,6 +150,7 @@ export const portfolio = [
     year: '2026',
     category: 'Made in Higgsfield',
     tags: ['AI Video'],
+    genre: 'AI Films',
     made: 'AI short film, 20 scenes, made in Higgsfield',
     text: [
       'A woman’s journey to becoming a dancer. The story captures her first moment hearing the music, training through injury and falling in love.',
@@ -150,6 +167,7 @@ export const portfolio = [
     year: '2026',
     category: 'AI Video Effect',
     tags: ['AI Video'],
+    genre: 'AI Films',
     made: 'AI video effect from real footage, made in Higgsfield',
     text: [
       'Real footage of a hallway door, turned into a doorway to another world.',
@@ -166,6 +184,7 @@ export const portfolio = [
     year: '2026',
     category: 'Brand Commercial',
     tags: ['Commercials', 'AI Video'],
+    genre: 'AI Films',
     made: 'Animated brand commercial, made in Higgsfield',
     text: [
       'An animated commercial for The Blue Dot Agency, made with AI video in Higgsfield.',

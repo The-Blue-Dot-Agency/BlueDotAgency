@@ -26,7 +26,8 @@ The spinning Rolodex of project cards right under the "Voice receptionists, chat
    - `text`: one or two short paragraphs, also without client names
    - `link`: optional button, `{label: 'Visit the site', href: '...'}`
    - `pages`: the number of the last page file
-   - `tags`: which category buttons it shows under (`Websites`, `Brand Books`, `Apps`, `Real Estate 3D Walkthroughs`, `Commercials`, `Email Campaigns`, `AI Video`, `Passion Projects`)
+   - `tags`: which category buttons it shows under (`Websites`, `Brand Books`, `Apps`, `3D Homes`, `Commercials`, `Email Campaigns`, `AI Video`, `Passion Projects`)
+   - `genre`: the one genre it sits under in the row below the ring (`Real Estate 3D Walkthroughs`, `Personal Brands`, `Business Apps`, `Product Websites`, `AI Films`). Add a new genre to the `genres` list first.
    - `cards`: one kind per card file, in order (`logo`, `icon`, `photo`, `type`, `palette`, `aa`, `cards`, `app`, `tee`, `book`, `icons`)
 7. Push. The ring re-orders itself.
 
@@ -47,6 +48,6 @@ The spinning Rolodex of project cards right under the "Voice receptionists, chat
 
 - Drag spins the ring. Hovering a card stops the ring, lifts only that card and shows its project in the bottom right corner.
 - The category buttons at the top right bring that category's cards forward and sink the rest. A category only appears once a visible project is tagged with it.
-- The project names under the ring open the same case studies without the animation (keyboard and screen reader path).
+- The genres under the ring bring that genre's cards forward and list its projects by name. Pick the same genre again to clear it. The names open the same case studies without the animation (keyboard and screen reader path).
 - Reduced motion: no spin, no flight. The case study opens straight away.
 - Escape or Close shuts the dialog and puts focus back on the card or name that opened it.

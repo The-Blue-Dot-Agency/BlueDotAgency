@@ -1,4 +1,4 @@
-// /3d only: film play, pause and restart, plus passing utm_ tags on to the booking calendar so outreach tests can be told apart.
+// /3d only: film play, pause and restart, plus adding the utm_ tags to the booking email so outreach tests can be told apart.
 const film = document.getElementById('film');
 const toggle = document.getElementById('film-toggle');
 
@@ -19,9 +19,12 @@ sync();
 
 if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) play();
 
-const tags = [...new URLSearchParams(window.location.search)].filter(([key]) => key.startsWith('utm_'));
-for (const link of document.querySelectorAll('a[data-booking]')) {
-  const url = new URL(link.href);
-  for (const [key, value] of tags) url.searchParams.set(key, value);
-  link.href = url.href;
+const tags = [...new URLSearchParams(window.location.search)]
+  .filter(([key]) => key.startsWith('utm_'))
+  .map(([, value]) => value.slice(0, 60))
+  .join(' / ');
+if (tags) {
+  for (const link of document.querySelectorAll('a[data-booking]')) {
+    link.href += encodeURIComponent(`\n\nRef: ${tags}`);
+  }
 }

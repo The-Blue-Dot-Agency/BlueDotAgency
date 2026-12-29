@@ -245,44 +245,135 @@ body {
   background: var(--ink);
   color: var(--plaster);
 }
-.lux .steps li {
+@media (min-width: 1101px) {
+  .lux .hero,
+  .lux .room,
+  .lux .split,
+  .lux .open,
+  .lux .steps,
+  .lux .best {
+    width: 100%;
+    min-height: 600px;
+    max-height: max(600px, 100svh);
+  }
+}
+.lux .hero .full {
+  object-position: 50% 66%;
+}
+.lux .hall {
+  object-position: 50% 70%;
+}
+.lux .best .full {
+  object-position: 50% 28%;
+}
+.lux .room .full {
+  object-position: 50% 100%;
+}
+.lux .steps .wall {
+  object-position: 50% 0;
+}
+.lux .steps ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   position: absolute;
   left: var(--pad);
   right: var(--pad);
-  height: 9.8%;
+  top: 29%;
+  bottom: 5.5%;
   display: grid;
-  grid-template-columns: 6% 1fr 1fr;
-  gap: 0 32px;
-  align-items: center;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(16px, 1.8vw, 32px);
 }
-.lux .steps h3,
+.lux .steps li {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: #fdfaf0;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 24px 50px -22px rgba(48, 28, 10, 0.55);
+  transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.lux .steps li:hover {
+  transform: translateY(-8px);
+}
+.lux .steps .pic {
+  flex: 1 1 0;
+  min-height: 110px;
+  overflow: hidden;
+}
+.lux .steps .pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.lux .steps .tx {
+  padding: clamp(16px, 1.5vw, 28px) clamp(18px, 1.6vw, 30px) clamp(20px, 1.8vw, 32px);
+  min-height: 11.4em;
+}
 .lux .steps .n {
-  font-size: clamp(30px, 3.1vw, 56px);
+  font-size: clamp(28px, 2.2vw, 40px);
   line-height: 1;
+  color: var(--brass);
+}
+.lux .steps h3 {
+  font-size: clamp(28px, 2.35vw, 44px);
+  line-height: 1.05;
+  margin-top: 4px;
 }
 .lux .steps p {
-  font-size: clamp(18px, 1.35vw, 24px);
-  line-height: 1.35;
-  font-weight: 500;
+  font-size: clamp(17px, 1.25vw, 22px);
+  line-height: 1.42;
+  margin-top: 10px;
 }
 @media (max-width: 1100px) {
+  .lux .hero,
+  .lux .split,
+  .lux .room,
+  .lux .best {
+    max-height: none;
+  }
+  .lux .split {
+    aspect-ratio: auto !important;
+  }
+  .lux .stage {
+    min-height: 560px !important;
+  }
   .lux .steps {
-    padding: 0 0 40px;
+    aspect-ratio: auto !important;
+    padding: clamp(150px, 25vw, 250px) var(--pad) 56px;
+  }
+  .lux .steps .wall {
+    height: auto;
+    aspect-ratio: 1800/960;
+    -webkit-mask-image: linear-gradient(#000 60%, transparent);
+    mask-image: linear-gradient(#000 60%, transparent);
   }
   .lux .steps ol {
-    background: #d9d3c8;
-    padding: 8px var(--pad) !important;
+    position: relative;
+    left: auto;
+    right: auto;
+    top: auto;
+    bottom: auto;
+    grid-template-columns: 1fr 1fr;
   }
-  .lux .steps li {
-    position: static;
+  .lux .steps .pic {
+    flex: none;
+    height: 220px;
+  }
+  .lux .steps .tx {
+    min-height: 0;
+  }
+  .lux .open {
+    aspect-ratio: auto !important;
+  }
+  .lux .open .hall {
+    position: relative;
     height: auto;
-    grid-template-columns: 52px 1fr;
-    padding: 24px 0;
-    border-top: 1px solid #a99c88;
-  }
-  .lux .steps p {
-    grid-column: 2;
-    margin-top: 8px;
+    aspect-ratio: 1.35;
+    object-position: 50% 60%;
   }
   .lux .open .cards {
     position: relative !important;
@@ -295,6 +386,22 @@ body {
 @media (max-width: 820px) {
   .lux .hero {
     aspect-ratio: 800/1300 !important;
+  }
+  .lux .hero .full {
+    object-position: 50% 50%;
+  }
+  .lux .steps {
+    padding-top: 136px;
+  }
+  .lux .steps .wall {
+    height: 370px;
+    aspect-ratio: auto;
+  }
+  .lux .steps ol {
+    grid-template-columns: 1fr;
+  }
+  .lux .stage {
+    min-height: 0 !important;
   }
   .lux .room {
     aspect-ratio: auto !important;

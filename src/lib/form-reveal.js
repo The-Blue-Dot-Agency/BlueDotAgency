@@ -1,6 +1,6 @@
-// Shared by the standalone landing pages (/skills, /startup-skills, /starter-kit).
+// Shared by the standalone landing pages (/startup-skills, /starter-kit).
 // The signup form opens when the visitor clicks the page's button.
-// Markup: <button data-signup-offer="skills" data-signup-label="Send me the list" aria-controls="signup" aria-expanded="false">
+// Markup: <button data-signup-offer="startup-skills" data-signup-label="Send me the list" aria-controls="signup" aria-expanded="false">
 import {captureAttribution} from './attribution.js';
 import {mountSignup} from './signup-form.js';
 

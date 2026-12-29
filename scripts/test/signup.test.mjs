@@ -147,7 +147,7 @@ test('rate limits per email and per IP', async () => {
   const handler = createHandler({botCheck: async () => false});
   const email = 'same@example.com';
   const codes = [];
-  for (const offer of ['shot-guide', 'skills', 'starter-kit', 'startup-skills']) {
+  for (const offer of ['shot-guide', 'starter-kit', 'startup-skills', 'shot-guide']) {
     codes.push((await post(signup({offer, email}), {handler})).statusCode);
   }
   assert.deepEqual(codes, [200, 200, 200, 429]);

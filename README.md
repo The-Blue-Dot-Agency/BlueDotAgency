@@ -76,7 +76,7 @@ PR and workflow notifications reach Slack through the GitHub app for Slack (`/gi
 
 ## Deployment
 
-**Vercel (production):** `vercel.json` sets the build command, `dist` output, clean URLs, the `/live` → `/skills` redirect, and the security headers. Unknown URLs get `public/404.html`. `api/automationbuddy-lead.js` runs as a Vercel function.
+**Vercel (production):** `vercel.json` sets the build command, `dist` output, clean URLs, the `/live` and `/skills` → `/` redirects, and the security headers. Unknown URLs get `public/404.html`. `api/automationbuddy-lead.js` runs as a Vercel function.
 
 The domain is registered at Namecheap and points to Vercel.
 

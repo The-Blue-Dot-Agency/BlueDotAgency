@@ -18,7 +18,6 @@ export const SIGNUP_OFFERS = {
     consentRequired: false,
     thanks: 'Thanks! The guide is on its way to your inbox.',
   },
-  skills: {name: 'Master These Skills', page: '/skills', consentRequired: false, thanks: 'Thanks, you’re on the list.'},
   'starter-kit': {
     name: 'AI for Business Owners waitlist',
     page: '/starter-kit',

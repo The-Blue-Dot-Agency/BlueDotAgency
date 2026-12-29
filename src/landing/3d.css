@@ -256,6 +256,18 @@ body {
     min-height: 600px;
     max-height: max(600px, 100svh);
   }
+  .lux .steps ol {
+    grid-template-rows: minmax(0, 1fr) auto;
+    row-gap: 0 !important;
+  }
+  .lux .steps li {
+    display: grid !important;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+  }
+  .lux .steps .tx {
+    min-height: 0 !important;
+  }
 }
 .lux .hero .full {
   object-position: 50% 66%;

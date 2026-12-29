@@ -1,8 +1,11 @@
 import {createRoot} from 'react-dom/client';
+import {captureAttribution} from './lib/attribution.js';
 import '@fontsource-variable/inter/opsz.css';
 import './styles.css';
 import {Site} from './site/Site.jsx';
 import {LegalPage} from './legal.jsx';
+
+captureAttribution();
 
 // Keep these strings in sync with the static <head> of each route's index.html.
 const pages = {

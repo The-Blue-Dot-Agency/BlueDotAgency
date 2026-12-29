@@ -3,6 +3,7 @@
 //   mountSignup(container, {offer: 'skills', submitLabel: 'Send me the list'})
 // It posts to /api/signup. The offer id decides the GHL tags on the server.
 import {initBotId} from 'botid/client/core';
+import {readAttribution} from './attribution.js';
 import {SIGNUP_OFFERS, consentText} from './signup.js';
 import './signup-form.css';
 
@@ -76,6 +77,7 @@ export function mountSignup(container, {offer, submitLabel = 'Sign up', variant 
           consent: Boolean(data.get('consent')),
           website: String(data.get('website') || ''),
           elapsed_ms: Date.now() - openedAt,
+          attribution: readAttribution(),
         }),
       });
       if (response.ok) {

@@ -11,8 +11,9 @@ The other ring project, A Real Home In 3D, is pictures and a short film only. Ne
 
 ## The sales page
 
-`/3d` (`3d/index.html`) is the noindex landing page for LinkedIn outreach. `/3D` redirects to it, because Vercel paths are case-sensitive. It was built from the Claude Design file "Immersive Real Estate landing page".
+`/3d` (`3d/index.html`) is the noindex landing page for luxury real estate. `/3D` redirects to it, because Vercel paths are case-sensitive. It was built from the Claude Design file "Immersive Real Estate landing page".
 
-- Fonts, film controls and the utm_ pass-through live in `src/landing/3d-fonts.css` and `src/landing/3d.js`. Pictures are in `public/assets/blue-dot/3d/`.
-- Package buttons open a filled-in email to team@thebluedotagency.com, because the booking calendar has no name or email fields (checked 2026-12-28). Switch them back to the calendar, or to Stripe links, once that is fixed. There is no checkout yet.
-- Prices and the 1 day promise are written in the page itself.
+- Styles, fonts and behavior live in `src/landing/3d.css` and `src/landing/3d.js`. Pictures are in `public/assets/blue-dot/3d/`.
+- The villa, hall, steps and last wall are Blender renders, and the big words are part of the pictures. Each one also has a real heading for screen readers. Changing a word means a new render.
+- The villa and Juniper House are invented, and the footer says so. Keep that line.
+- The page has no prices. The Apply button opens a filled-in email to team@thebluedotagency.com, and `utm_` tags are added to that email.

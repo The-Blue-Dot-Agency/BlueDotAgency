@@ -20,17 +20,19 @@ The footer newsletter, `/store/shot-guide`, `/startup-skills`, `/skills` and `/s
    - add the offer's tags last
 5. The tags start the GHL workflows.
 
-| Offer          | Tags (set in `api/signup.js`)               | GHL workflow                        |
-| -------------- | ------------------------------------------- | ----------------------------------- |
-| newsletter     | `src-organic`                               | Newsletter source tag `91f5677e`    |
-| shot-guide     | `src-lead-magnet`, `lm-shot-guide`          | Free Shot Guide Delivery `7bc35148` |
-| startup-skills | `src-lead-magnet`, `lm-40-startup-skills`   | 40 Startup Skills `3b66fe5f`        |
-| skills         | `src-lead-magnet`, `lm-master-these-skills` | none yet                            |
-| starter-kit    | `src-lead-magnet`, `lm-starter-kit`         | none yet                            |
+| Offer          | Tags (set in `api/signup.js`)                   | GHL workflow                                          |
+| -------------- | ----------------------------------------------- | ----------------------------------------------------- |
+| newsletter     | `signup-newsletter`                             | Newsletter source tag `91f5677e` (adds `src-organic`) |
+| shot-guide     | `src-lead-magnet`, `signup-shot-guide`          | Free Shot Guide Delivery `7bc35148`                   |
+| startup-skills | `src-lead-magnet`, `signup-40-startup-skills`   | 40 Startup Skills, Website signup to Guide `0b8d7a65` |
+| skills         | `src-lead-magnet`, `signup-master-these-skills` | none yet                                              |
+| starter-kit    | `src-lead-magnet`, `signup-starter-kit`         | none yet                                              |
+
+The GHL tag triggers were set on 2026-12-27 and 12-28 (client folder `work/funnel-brain/ghl/signup-tags/README.md`).
 
 ## Before deploy (needs approval)
 
-1. **GHL triggers:** add a "Contact tag added" trigger for the tag in the table above to `91f5677e`, `7bc35148` and `3b66fe5f`, and remove their dead form triggers. Keep the Instagram triggers on `3b66fe5f`. Auto-enroll already skips `src-organic` and `src-lead-magnet`.
+1. **GHL triggers:** done (see above). `/skills` and `/starter-kit` still have no workflow.
 2. **Vercel WAF rate-limit rule:** the in-code limits are per instance only. Suggested rule:
    - Request path equals `/api/signup`, method POST
    - Fixed window, 60 s, 5 requests per IP, action Deny (429)

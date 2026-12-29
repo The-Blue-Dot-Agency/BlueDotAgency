@@ -1,6 +1,7 @@
 // Automation Buddy, real estate edition (/agentify).
 // Questions, offer matching, the money leak math and the lead relay call.
 // Every dollar figure comes only from numbers the visitor types in. Never add defaults.
+import {readAttribution} from './attribution.js';
 import {isEmail, newMapId} from './automationbuddy.js';
 
 export {isEmail, newMapId};
@@ -419,6 +420,7 @@ export async function sendPlan({email, consent, website, mapId, answers}) {
         consent,
         website,
         map_id: mapId,
+        attribution: readAttribution(),
         route: 'call',
         business_type: 'Real estate',
         sub_type: answers.role,

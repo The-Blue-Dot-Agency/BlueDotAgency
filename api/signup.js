@@ -27,6 +27,7 @@ import {
   rejectRequest,
   text,
 } from './_lib/ghl.js';
+import {attributionFields, attributionNote, cleanAttribution} from './_lib/attribution.js';
 
 // The signup-* tags start the GHL workflows (triggers set 2026-12-27/28); keep this
 // list in step with them. src-lead-magnet keeps Auto-enroll off guide signups.
@@ -39,7 +40,7 @@ export const OFFER_TAGS = {
 };
 
 const GHL_TIMEOUT_MS = 9000; // shared by all calls of one request
-const MAX_BYTES = 2000;
+const MAX_BYTES = 3000; // room for the lead source (about 700 characters at most)
 const MIN_FILL_MS = 1500; // faster than a person can type a name and email
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMITS = {ip: 10, email: 3};
@@ -114,14 +115,17 @@ function buildPayload(body) {
   const firstName = text(body.first_name, 40)
     .replace(/[^\p{L}\p{M}' -]/gu, '')
     .trim();
+  const attribution = cleanAttribution(body.attribution);
   return {
     offer,
     email,
     firstName,
+    attribution,
     tags: OFFER_TAGS[offer],
     note: [
       `Website signup: ${SIGNUP_OFFERS[offer].name} (${SIGNUP_OFFERS[offer].page})`,
       `Marketing consent: ${consent ? 'yes' : 'no'} ("${consentText(offer)}") at ${new Date().toISOString()}`,
+      attributionNote(attribution),
     ].join('\n'),
   };
 }
@@ -140,6 +144,8 @@ async function writeSignup(payload, token) {
   const update = {};
   if (payload.firstName && !upsert.contact.firstName) update.firstName = payload.firstName;
   if (upsert.new === true) update.source = 'Website signup';
+  const sourceFields = attributionFields(payload.attribution, upsert);
+  if (sourceFields.length) update.customFields = sourceFields;
   if (Object.keys(update).length) {
     try {
       await ghlPut('name', `/contacts/${contactId}`, update, token, signal);

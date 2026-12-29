@@ -1,5 +1,6 @@
 // Automation Buddy questions, fix matching and the lead relay call.
 // The page in src/automationbuddy renders these; it never talks to the relay directly.
+import {readAttribution} from './attribution.js';
 
 export const NICHES = {
   'Home services': {
@@ -133,6 +134,7 @@ export async function sendMap({email, consent, website, mapId, answers}) {
         consent,
         website,
         map_id: mapId,
+        attribution: readAttribution(),
         business_type: answers.niche,
         sub_type: answers.sub_type,
         lead_volume: answers.lead_volume,

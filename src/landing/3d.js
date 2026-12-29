@@ -1,5 +1,8 @@
 // /3d only: the cursor sun over the villa, card shapes, leaning rooms and the What We Build picker.
 // Also adds the utm_ tags to the email, so outreach tests can be told apart.
+import {captureAttribution} from '../lib/attribution.js';
+
+captureAttribution();
 const el = document.getElementById('villa');
 const $ = (s) => [...el.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -9,7 +9,8 @@
 // unrelated workflows) or inventing consent wording.
 //
 // Each lead is 3 calls: upsert the contact by email (the 4 quiz fields only),
-// add a note with the answers, then add the tags. Tags go last because a tag starts
+// add a note with the answers and lead source, then add the tags. A 4th call sets
+// the lead source fields once their GHL ids exist (api/_lib/attribution.js). Tags go last because a tag starts
 // the Lead capture workflow, which needs the fields already set. Two rules protect
 // contacts that already exist, since anyone can type any email:
 // - Never send `tags` on the upsert: GHL replaces every tag the contact has.
@@ -24,10 +25,12 @@ import {
   contactIdFrom,
   createLimiter,
   ghl,
+  ghlPut,
   ghlToken,
   rejectRequest,
   text,
 } from './_lib/ghl.js';
+import {attributionFields, attributionNote, cleanAttribution} from './_lib/attribution.js';
 
 // Idea ids and titles the two quiz pages can send. Anything else is dropped, so a
 // forged request can't choose the headline text that lands in the CRM.
@@ -110,6 +113,15 @@ async function writeLead(payload, token) {
     signal,
   );
   const contactId = contactIdFrom(upsert);
+  const sourceFields = payload.attribution ? attributionFields(payload.attribution, upsert) : [];
+  if (sourceFields.length) {
+    try {
+      await ghlPut('source', `/contacts/${contactId}`, {customFields: sourceFields}, token, signal);
+    } catch (error) {
+      // The note still records the source; the lead must not fail over it.
+      console.error('Automation Buddy GHL source fields failed', error?.status || '');
+    }
+  }
   if (payload.note) {
     try {
       await ghl('note', `/contacts/${contactId}/notes`, {body: payload.note}, token, signal);
@@ -154,19 +166,21 @@ function contactPayload(body, event) {
       right_now: text(idea.right_now, 300),
       hours: number(idea.hours),
     }));
+  const attribution = cleanAttribution(body.attribution);
   return {
     event,
     email,
     map_id: mapId,
     customFields,
-    note: buildNote({body, mapId, page, route, ideas}),
+    attribution,
+    note: buildNote({body, mapId, page, route, ideas, attribution}),
     tags: ['automation-buddy', ...(route ? [`route-${route}`] : [])],
   };
 }
 
 // Plain text for the contact's notes. Every value goes through text() or number(),
 // and idea titles come from IDEA_TITLES, never from the request.
-function buildNote({body, mapId, page, route, ideas}) {
+function buildNote({body, mapId, page, route, ideas, attribution}) {
   const line = (label, value) => (value === '' || value === null || value === undefined ? '' : `${label}: ${value}`);
   const estimates = ['estimate_1', 'estimate_2', 'estimate_3', 'estimate_total']
     .map((key) => [key, number(body[key])])
@@ -203,6 +217,7 @@ function buildNote({body, mapId, page, route, ideas}) {
     ),
     line('Estimates', estimates),
     line('Route', route),
+    attributionNote(attribution),
     `Marketing consent: ${body.consent === true ? 'yes' : 'no'} ("${CONSENT_TEXT}") at ${new Date().toISOString()}`,
   ]
     .filter(Boolean)

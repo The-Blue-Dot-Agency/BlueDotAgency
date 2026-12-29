@@ -77,8 +77,9 @@ test('each offer upserts by email only, then tags with its own tags last', async
     assert.equal(new URL(last.url).pathname, '/contacts/abc123/tags');
     assert.deepEqual(last.body.tags, OFFER_TAGS[offer]);
   }
-  assert.deepEqual(OFFER_TAGS.newsletter, ['src-organic']);
-  assert.deepEqual(OFFER_TAGS['shot-guide'], ['src-lead-magnet', 'lm-shot-guide']);
+  assert.deepEqual(OFFER_TAGS.newsletter, ['signup-newsletter']);
+  assert.deepEqual(OFFER_TAGS['shot-guide'], ['src-lead-magnet', 'signup-shot-guide']);
+  assert.deepEqual(OFFER_TAGS['startup-skills'], ['src-lead-magnet', 'signup-40-startup-skills']);
 });
 
 test('a new contact gets the first name and source; the note records consent', async () => {

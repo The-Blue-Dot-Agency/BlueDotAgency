@@ -28,14 +28,14 @@ import {
   text,
 } from './_lib/ghl.js';
 
-// Every tag here starts a GHL workflow (folder Blue Dot Funnel). Keep this list in
-// step with the workflow triggers.
+// The signup-* tags start the GHL workflows (triggers set 2026-12-27/28); keep this
+// list in step with them. src-lead-magnet keeps Auto-enroll off guide signups.
 export const OFFER_TAGS = {
-  newsletter: ['src-organic'],
-  'shot-guide': ['src-lead-magnet', 'lm-shot-guide'],
-  'startup-skills': ['src-lead-magnet', 'lm-40-startup-skills'],
-  skills: ['src-lead-magnet', 'lm-master-these-skills'],
-  'starter-kit': ['src-lead-magnet', 'lm-starter-kit'],
+  newsletter: ['signup-newsletter'], // Newsletter source tag 91f5677e (adds src-organic)
+  'shot-guide': ['src-lead-magnet', 'signup-shot-guide'], // Free Shot Guide Delivery 7bc35148
+  'startup-skills': ['src-lead-magnet', 'signup-40-startup-skills'], // 40 Startup Skills | Website signup to Guide 0b8d7a65
+  skills: ['src-lead-magnet', 'signup-master-these-skills'], // no workflow yet
+  'starter-kit': ['src-lead-magnet', 'signup-starter-kit'], // no workflow yet
 };
 
 const GHL_TIMEOUT_MS = 9000; // shared by all calls of one request

@@ -1,6 +1,6 @@
 // The one signup form for the newsletter and the free guides. Plain DOM, so the
 // static landing pages and the React pages render the same form:
-//   mountSignup(container, {offer: 'skills', submitLabel: 'Send me the list'})
+//   mountSignup(container, {offer: 'startup-skills', submitLabel: 'Send me the list'})
 // It posts to /api/signup. The offer id decides the GHL tags on the server.
 import {initBotId} from 'botid/client/core';
 import {readAttribution} from './attribution.js';

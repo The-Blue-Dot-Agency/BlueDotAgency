@@ -16,7 +16,12 @@
     },
     {
       "source": "/live",
-      "destination": "/skills",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/skills",
+      "destination": "/",
       "permanent": false
     },
     {

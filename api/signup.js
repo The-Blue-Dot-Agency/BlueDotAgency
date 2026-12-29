@@ -35,8 +35,7 @@ export const OFFER_TAGS = {
   newsletter: ['signup-newsletter'], // Newsletter source tag 91f5677e (adds src-organic)
   'shot-guide': ['src-lead-magnet', 'signup-shot-guide'], // Free Shot Guide Delivery 7bc35148
   'startup-skills': ['src-lead-magnet', 'signup-40-startup-skills'], // 40 Startup Skills | Website signup to Guide 0b8d7a65
-  skills: ['src-lead-magnet', 'signup-master-these-skills'], // no workflow yet
-  'starter-kit': ['src-lead-magnet', 'signup-starter-kit'], // no workflow yet
+  'starter-kit': ['src-lead-magnet', 'signup-starter-kit'], // AI for Business Owners | Waitlist signup ed89b091
 };
 
 const GHL_TIMEOUT_MS = 9000; // shared by all calls of one request

@@ -12,7 +12,7 @@ Production uses Vercel through the main branch of The-Blue-Dot-Agency/BlueDotAge
 
 Rollback commit: c4f48200d2b57fb1e3e9ebc3f74080d012133c98.
 
-Eleven static HTML entries: home, work, The Fold, contact, privacy, terms, store, store shot guide, skills, startup skills and starter kit. Vercel clean URLs support direct links, with a static 404 fallback. `/live` redirects to `/skills`. Contact prepares an email draft. Booking, newsletter and guide forms use existing LeadConnector destinations, and the form iframes load only when a visitor opens them. Analytics are opt-in.
+Ten static HTML entries: home, work, The Fold, contact, privacy, terms, store, store shot guide, startup skills and starter kit. Vercel clean URLs support direct links, with a static 404 fallback. `/live` and `/skills` redirect to `/`. Contact prepares an email draft. Booking, newsletter and guide forms use existing LeadConnector destinations, and the form iframes load only when a visitor opens them. Analytics are opt-in.
 
 ## December 2026 maintenance
 

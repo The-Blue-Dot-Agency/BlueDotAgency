@@ -12,7 +12,6 @@ export default defineConfig({
         main: `${root}index.html`,
         contact: `${root}contact/index.html`,
         about: `${root}about/index.html`,
-        skills: `${root}skills/index.html`,
         startupSkills: `${root}startup-skills/index.html`,
         immersive3d: `${root}3d/index.html`,
         starterKit: `${root}starter-kit/index.html`,

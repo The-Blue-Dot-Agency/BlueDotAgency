@@ -90,7 +90,7 @@ const move = (e) => {
   const h = hero.getBoundingClientRect(),
     x = (e.clientX - h.left) / h.width,
     y = (e.clientY - h.top) / h.height;
-  aim = y >= 0 && y <= 1 ? [x, Math.min(y, 0.2)] : null;
+  aim = y >= 0 && y <= 1 ? [x, Math.min(y, 0.12)] : null;
   if (!calm)
     $('[data-world]').forEach((w) => {
       const q = w.getBoundingClientRect(),
@@ -128,7 +128,7 @@ el.addEventListener('pointermove', move);
 el.addEventListener('pointerleave', leave);
 const worlds = $('[data-world]');
 const tick = (ms) => {
-  const g = aim || [0.46 + Math.sin(ms / 4200) * 0.3, 0.19 + Math.cos(ms / 5300) * 0.07];
+  const g = aim || [0.46 + Math.sin(ms / 4200) * 0.3, 0.1 + Math.cos(ms / 5300) * 0.05];
   at[0] += (g[0] - at[0]) * 0.07;
   at[1] += (g[1] - at[1]) * 0.07;
   const R = Math.max(210, hero.clientWidth * 0.25),

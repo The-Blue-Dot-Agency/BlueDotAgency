@@ -14,6 +14,6 @@ The other ring project, A Real Home In 3D, is pictures and a short film only. Ne
 `/3d` (`3d/index.html`) is the noindex landing page for luxury real estate. `/3D` redirects to it, because Vercel paths are case-sensitive. It was built from the Claude Design file "Immersive Real Estate landing page".
 
 - Styles, fonts and behavior live in `src/landing/3d.css` and `src/landing/3d.js`. Pictures are in `public/assets/blue-dot/3d/`.
-- The villa, hall, steps and last wall are Blender renders, and the big words are part of the pictures. Each one also has a real heading for screen readers. Changing a word means a new render.
+- The villa, hall, Full Refresh wall and last wall are Blender renders, and the big words are part of the pictures. Each one also has a real heading for screen readers. Changing a word means a new render.
 - The villa and Juniper House are invented, and the footer says so. Keep that line.
 - The page has no prices. The Apply button opens a filled-in email to team@thebluedotagency.com, and `utm_` tags are added to that email.

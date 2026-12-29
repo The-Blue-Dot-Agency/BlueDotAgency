@@ -15,11 +15,11 @@
   src: url('./instrument-serif-latin-italic.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Cormorant Garamond';
+  font-family: 'Jost';
   font-style: normal;
-  font-weight: 400;
+  font-weight: 300;
   font-display: swap;
-  src: url('./cormorant-garamond-latin.woff2') format('woff2');
+  src: url('./jost-light-latin.woff2') format('woff2');
 }
 html {
   scroll-behavior: smooth;
@@ -55,8 +55,9 @@ body {
   margin: 0;
 }
 .lux .soft {
-  font-family: 'Cormorant Garamond', Georgia, serif;
-  font-weight: 400;
+  font-family: Jost, 'Century Gothic', sans-serif;
+  font-weight: 300;
+  letter-spacing: 0.005em;
 }
 .lux .serif {
   font-family: 'Instrument Serif', Georgia, serif;

@@ -87,8 +87,11 @@ test('fields are first touch: written for a new contact or an empty field, never
   ]);
   // An existing contact whose fields the upsert didn't return is left alone.
   assert.deepEqual(attributionFields(source, {new: false, contact: {}}, FIELDS), []);
-  // No GHL field ids yet (the default): nothing to write.
-  assert.deepEqual(attributionFields(source, {new: true, contact: {}}), []);
+  // The live ids: source and campaign have fields, term and landing page don't.
+  assert.deepEqual(
+    attributionFields(source, {new: true, contact: {}}).map((f) => f.fieldValue),
+    ['ig', 'winter'],
+  );
 });
 
 let calls;
@@ -163,5 +166,8 @@ test('a signup carries its campaign into the GHL note', async () => {
   const note = calls.find((c) => c.url.endsWith('/notes')).body.body;
   assert.match(note, /UTM campaign: winter/);
   const put = calls.find((c) => c.method === 'PUT');
-  assert.equal(put.body.customFields, undefined); // no field ids configured yet
+  assert.deepEqual(put.body.customFields, [
+    {id: 'afAjX8U8IIJyVPOfY27z', fieldValue: 'instagram'},
+    {id: 'uopGDlFzZWlDFZzqspHO', fieldValue: 'winter'},
+  ]); // new contact: first touch fields set with the name
 });

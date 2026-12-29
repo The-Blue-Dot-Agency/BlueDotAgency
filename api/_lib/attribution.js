@@ -19,15 +19,16 @@ export const ATTRIBUTION_KEYS = [
   'landing_page',
 ];
 
-// GHL contact field ids (TEXT fields in the Blue Dot Funnel group). Empty until the
-// fields are created in GHL; an empty id is skipped, the note still gets the values.
+// GHL contact field ids (TEXT fields in the funnel folder, created 2026-12-28). Term,
+// content and landing page have no field by choice: an empty id is skipped, and the
+// note still gets every value.
 export const ATTRIBUTION_FIELDS = {
-  utm_source: '',
-  utm_medium: '',
-  utm_campaign: '',
+  utm_source: 'afAjX8U8IIJyVPOfY27z', // contact.utm_source
+  utm_medium: 'x0VGQRhokJ4m0yWNGyRG', // contact.utm_medium
+  utm_campaign: 'uopGDlFzZWlDFZzqspHO', // contact.utm_campaign
   utm_term: '',
   utm_content: '',
-  referrer: '',
+  referrer: 'TBPj2Tvg9ThPX0ikHxXA', // contact.referrer
   landing_page: '',
 };
 

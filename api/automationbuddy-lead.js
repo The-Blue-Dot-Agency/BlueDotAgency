@@ -44,6 +44,10 @@ const ROUTES = ['call', 'starter'];
 // Only the events and buttons the pages actually send. Anything else is
 // rejected, so a forged request can't reach other branches of the GHL workflows.
 const BUTTON_TAGS = {'book-call': 'clicked-booking'}; // starts the GHL Hand-raiser workflow
+// Starts the GHL "Automation Buddy | Results map email" workflow, which emails the
+// visitor their 3 fixes. /automationbuddy only: /agentify shows a different plan and
+// GHL can't tell the two quizzes apart by their fields.
+const MAP_EMAIL_TAG = 'buddy-map-requested';
 
 // Best-effort limiter. Serverless instances do not share memory, so this only
 // slows bursts that hit one instance; pair it with a Vercel WAF rate-limit rule
@@ -174,7 +178,11 @@ function contactPayload(body, event) {
     customFields,
     attribution,
     note: buildNote({body, mapId, page, route, ideas, attribution}),
-    tags: ['automation-buddy', ...(route ? [`route-${route}`] : [])],
+    tags: [
+      'automation-buddy',
+      ...(route ? [`route-${route}`] : []),
+      ...(page === 'automationbuddy' ? [MAP_EMAIL_TAG] : []),
+    ],
   };
 }
 

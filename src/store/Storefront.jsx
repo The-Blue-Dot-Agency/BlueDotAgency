@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {SignupForm} from '../components/SignupForm.jsx';
 import seed from './seed.json';
 import './store.css';
 
@@ -101,8 +101,6 @@ export function Storefront({content = seed, detail = false}) {
 }
 
 function Guide({item}) {
-  const formUrl = 'https://api.leadconnectorhq.com/widget/form/qZNDLMNslVVJHbTjoqu7';
-  const [showForm, setShowForm] = useState(false);
   return (
     <article className="store-detail">
       <a href="/store" className="store-back">
@@ -112,26 +110,9 @@ function Guide({item}) {
       <h2>{item.detailTitle || item.title}</h2>
       <p>{item.detailDescription || item.description}</p>
       <h3>Get My FREE Guide</h3>
-      {/* The GHL form loads only after the visitor asks for it, so the provider is not contacted on page view. */}
-      {showForm ? (
-        <iframe
-          className="store-native-form"
-          src={formUrl}
-          title="Request your free phone video shot guide"
-          referrerPolicy="strict-origin-when-cross-origin"
-        />
-      ) : (
-        <button className="store-button" type="button" onClick={() => setShowForm(true)}>
-          Show the request form
-        </button>
-      )}
-      <p className="store-form-fallback">
-        Prefer a new tab?{' '}
-        <a href={formUrl} target="_blank" rel="noopener noreferrer">
-          Open the guide request form
-        </a>
-        .
-      </p>
+      <div className="store-signup">
+        <SignupForm offer="shot-guide" submitLabel="Send me the guide" />
+      </div>
     </article>
   );
 }

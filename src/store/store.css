@@ -309,18 +309,9 @@ html:has(.store-page)::-webkit-scrollbar {
   height: 24px;
 }
 
-.store-native-form {
-  display: block;
-  width: 100%;
-  height: 550px;
-  border: 0;
-  background: white;
+.store-signup {
+  max-width: 520px;
 }
-.store-form-fallback {
-  font-size: 13px;
-  color: #555;
-}
-.store-form-fallback a {
-  color: inherit;
-  text-decoration: underline;
+.store-signup .signup-form--card {
+  padding: 0;
 }

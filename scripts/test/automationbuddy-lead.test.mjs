@@ -74,7 +74,7 @@ test('a quiz lead is upserted, noted, then tagged', async () => {
   const upsert = calls[0].body;
   assert.match(upsert.email, /^test\d+@example\.com$/);
   assert.equal(upsert.customFields.length, 4);
-  assert.deepEqual(calls[2].body.tags, ['automation-buddy']);
+  assert.deepEqual(calls[2].body.tags, ['automation-buddy', 'buddy-map-requested']);
   assert.match(calls[1].body.body, /Marketing consent: yes/);
   assert.doesNotMatch(calls[1].body.body, /evil/);
 });
@@ -85,7 +85,7 @@ test('the upsert never sends tags or identity fields (protects existing contacts
   for (const key of ['tags', 'firstName', 'lastName', 'name', 'companyName', 'website', 'phone', 'dnd']) {
     assert.ok(!(key in upsert), `${key} must not be sent`);
   }
-  assert.deepEqual(calls[2].body.tags, ['automation-buddy', 'route-call']);
+  assert.deepEqual(calls[2].body.tags, ['automation-buddy', 'route-call', 'buddy-map-requested']);
 });
 
 test('agentify ignores quiz-style volume strings and leaves blank numbers out', async () => {
@@ -95,6 +95,8 @@ test('agentify ignores quiz-style volume strings and leaves blank numbers out', 
     ['Real estate', '6 to 20'],
   );
   assert.match(calls[1].body.body, /\/agentify/);
+  // The results email is for /automationbuddy only.
+  assert.ok(!calls[2].body.tags.includes('buddy-map-requested'));
 });
 
 test('a booking click only adds its tag', async () => {

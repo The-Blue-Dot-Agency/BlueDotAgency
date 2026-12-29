@@ -1,14 +1,14 @@
 // Shared by the standalone landing pages (/skills, /startup-skills, /starter-kit).
-// A GHL form iframe is created only when the visitor clicks its button, so the provider is not contacted on page view.
-// Markup: <button data-form-url="..." data-form-title="..." aria-controls="signup" aria-expanded="false">
-for (const button of document.querySelectorAll('button[data-form-url]')) {
+// The signup form opens when the visitor clicks the page's button.
+// Markup: <button data-signup-offer="skills" data-signup-label="Send me the list" aria-controls="signup" aria-expanded="false">
+import {mountSignup} from './signup-form.js';
+
+for (const button of document.querySelectorAll('button[data-signup-offer]')) {
   const box = document.getElementById(button.getAttribute('aria-controls'));
   button.addEventListener('click', () => {
     if (!box.firstChild) {
-      const frame = document.createElement('iframe');
-      frame.src = button.dataset.formUrl;
-      frame.title = button.dataset.formTitle;
-      box.appendChild(frame);
+      const form = mountSignup(box, {offer: button.dataset.signupOffer, submitLabel: button.dataset.signupLabel});
+      form.querySelector('input[name="first_name"]').focus({preventScroll: true});
     }
     box.classList.add('open');
     button.setAttribute('aria-expanded', 'true');

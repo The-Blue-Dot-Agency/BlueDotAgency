@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {PrivacyChoices} from '../components/PrivacyChoices.jsx';
-import {bookingUrl, newsletterUrl, socials} from './content.js';
+import {SignupForm} from '../components/SignupForm.jsx';
+import {bookingUrl, socials} from './content.js';
 
 const navLinks = [
   ['Home', '/'],
@@ -109,7 +110,7 @@ export function Footer() {
             Simple and Reliable
           </p>
           <p className="bd-footer-news">Join our newsletter</p>
-          <Button href={newsletterUrl}>Subscribe</Button>
+          <SignupForm offer="newsletter" submitLabel="Subscribe" variant="inline" />
         </div>
         <div className="bd-footer-cols">
           <div>

@@ -3,7 +3,6 @@
 export {bookingUrl} from '../content/site.js';
 
 export const automationBuddyUrl = '/automationbuddy';
-export const newsletterUrl = 'https://api.leadconnectorhq.com/widget/form/ReAP14PpMPi76G2KeYq5';
 export const email = 'team@thebluedotagency.com';
 export const socials = [
   ['LinkedIn', 'https://www.linkedin.com/in/iristsui1'],

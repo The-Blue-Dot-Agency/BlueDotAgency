@@ -17,17 +17,23 @@
 import {FIX_TITLES} from '../src/lib/automationbuddy.js';
 import {agentifyGhlCustomFields, ghlCustomFields} from '../src/lib/automationbuddy-ghl.js';
 import {OFFER_TITLES} from '../src/lib/automationbuddy-realestate.js';
+import {
+  GHL_LOCATION_ID,
+  cleanEmail,
+  clientIp,
+  contactIdFrom,
+  createLimiter,
+  ghl,
+  ghlToken,
+  rejectRequest,
+  text,
+} from './_lib/ghl.js';
 
 // Idea ids and titles the two quiz pages can send. Anything else is dropped, so a
 // forged request can't choose the headline text that lands in the CRM.
 const IDEA_TITLES = {...FIX_TITLES, ...OFFER_TITLES};
 
-// Fixed here, never from env or the request, so the token can only go to GHL.
-const GHL_API = 'https://services.leadconnectorhq.com';
-const GHL_VERSION = '2021-07-28';
-const GHL_LOCATION_ID = '7yMJ0hc4ep51Mo5uIocj'; // Blue Dot Live
 const GHL_TIMEOUT_MS = 9000; // shared by all 3 calls of one request
-const PRODUCTION_ORIGINS = ['https://thebluedotagency.com', 'https://www.thebluedotagency.com'];
 const MAX_BYTES = 20000;
 // Must match CONSENT_LABEL in src/lib/automationbuddy.js, the checkbox the visitor sees.
 const CONSENT_TEXT = 'Send me Blue Dot updates too. I can unsubscribe any time.';
@@ -41,26 +47,12 @@ const BUTTON_TAGS = {'book-call': 'clicked-booking'}; // starts the GHL Hand-rai
 // on /api/automationbuddy-lead for a real cap.
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMITS = {ip: 20, email: 6};
-const hits = new Map();
+const limited = createLimiter(RATE_WINDOW_MS);
 // Map ids already written, so a double click or retry doesn't add a second note.
 const done = new Map();
 
 export default async function handler(req, res) {
-  res.setHeader('Cache-Control', 'no-store');
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
-    return res.status(405).json({ok: false});
-  }
-  if (!allowedOrigins().includes(req.headers.origin)) {
-    return res.status(403).json({ok: false});
-  }
-  const mediaType = String(req.headers['content-type'] || '')
-    .split(';')[0]
-    .trim()
-    .toLowerCase();
-  if (mediaType !== 'application/json') {
-    return res.status(415).json({ok: false});
-  }
+  if (rejectRequest(req, res)) return res;
 
   const token = ghlToken();
   if (!token) return res.status(503).json({ok: false, reason: 'not-configured'});
@@ -75,12 +67,7 @@ export default async function handler(req, res) {
   const payload = buildPayload(body);
   if (!payload) return res.status(400).json({ok: false});
 
-  // Vercel sets x-vercel-forwarded-for itself; the plain header can carry client-supplied entries.
-  const ip = String(
-    req.headers['x-vercel-forwarded-for'] || req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || '',
-  )
-    .split(',')[0]
-    .trim();
+  const ip = clientIp(req);
   if (
     limited(`ip:${ip || 'unknown'}`, RATE_LIMITS.ip) ||
     (payload.email && limited(`email:${payload.email}`, RATE_LIMITS.email))
@@ -122,10 +109,7 @@ async function writeLead(payload, token) {
     token,
     signal,
   );
-  const contactId = upsert?.contact?.id;
-  if (typeof contactId !== 'string' || !/^[A-Za-z0-9]{1,64}$/.test(contactId)) {
-    throw Object.assign(new Error('bad contact id'), {step: 'upsert-response'});
-  }
+  const contactId = contactIdFrom(upsert);
   if (payload.note) {
     try {
       await ghl('note', `/contacts/${contactId}/notes`, {body: payload.note}, token, signal);
@@ -135,42 +119,6 @@ async function writeLead(payload, token) {
     }
   }
   await ghl('tags', `/contacts/${contactId}/tags`, {tags: payload.tags}, token, signal);
-}
-
-async function ghl(step, path, body, token, signal) {
-  let response;
-  try {
-    response = await fetch(`${GHL_API}${path}`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Version: GHL_VERSION,
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify(body),
-      signal,
-      redirect: 'error',
-    });
-  } catch {
-    throw Object.assign(new Error('GHL unavailable'), {step});
-  }
-  if (!response.ok) {
-    throw Object.assign(new Error('GHL error'), {step, status: response.status, reason: await ghlReason(response)});
-  }
-  return response.json().catch(() => null);
-}
-
-// Production domains plus this deployment's own Vercel URLs (previews),
-// never every *.vercel.app site.
-function allowedOrigins() {
-  const own = [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL].filter(Boolean).map((host) => `https://${host}`);
-  return [...PRODUCTION_ORIGINS, ...own];
-}
-
-function ghlToken() {
-  const token = process.env.GHL_PRIVATE_TOKEN;
-  return typeof token === 'string' && /^[\w-]{20,200}$/.test(token) ? token : null;
 }
 
 function buildPayload(body) {
@@ -271,28 +219,8 @@ function clickPayload(body) {
   return {event: 'click', email, map_id: mapId, tags: [tag]};
 }
 
-function cleanEmail(value) {
-  const email = typeof value === 'string' ? value.trim().toLowerCase() : '';
-  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
-}
-
 function cleanMapId(value) {
   return typeof value === 'string' && /^[0-9a-f]{16}$/.test(value) ? value : null;
-}
-
-// Visitor text lands in GHL emails and contact exports. Drop angle brackets so it
-// can't become HTML, defang links (no scheme, "example[.]com") so a forged request
-// can't send clickable URLs from Blue Dot's domain, and neutralize a leading
-// = + - @ tab or carriage return so a spreadsheet won't run it as a formula.
-function text(value, max) {
-  if (typeof value !== 'string') return '';
-  const clean = value
-    .replace(/[<>]/g, '')
-    .replace(/\b[a-z][a-z0-9+.-]*:\/\//gi, '')
-    .replace(/([a-z0-9-])\.(?=[a-z]{2,}\b)/gi, '$1[.]')
-    .trim()
-    .slice(0, max);
-  return /^[=+\-@\t\r]/.test(clean) ? `'${clean}` : clean;
 }
 
 function number(value) {
@@ -311,21 +239,6 @@ function pains(value) {
   );
 }
 
-function limited(key, max) {
-  const now = Date.now();
-  const recent = (hits.get(key) || []).filter((time) => now - time < RATE_WINDOW_MS);
-  recent.push(now);
-  // Re-insert so Map order runs least to most recently used, then evict from the
-  // old end. Clearing everything at once would let a flood reset every counter.
-  hits.delete(key);
-  hits.set(key, recent);
-  for (const oldest of hits.keys()) {
-    if (hits.size <= 5000) break;
-    hits.delete(oldest);
-  }
-  return recent.length > max;
-}
-
 function wasDone(key) {
   const time = done.get(key);
   return time !== undefined && Date.now() - time < RATE_WINDOW_MS;
@@ -334,19 +247,4 @@ function wasDone(key) {
 function markDone(key) {
   done.set(key, Date.now());
   if (done.size > 5000) done.delete(done.keys().next().value);
-}
-
-// GHL's error `message` (for example "Invalid JWT"), cut short and stripped of
-// anything that looks like an email or a token, so a log line can't leak either.
-async function ghlReason(response) {
-  try {
-    const {message} = await response.json();
-    const reason = Array.isArray(message) ? message.join('; ') : String(message ?? '');
-    return reason
-      .replace(/[^\s@]+@[^\s@]+/g, '[email]')
-      .replace(/\b(?:pit-|Bearer\s+)?[\w-]{24,}\b/g, '[redacted]')
-      .slice(0, 160);
-  } catch {
-    return '';
-  }
 }

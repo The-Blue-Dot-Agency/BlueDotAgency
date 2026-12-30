@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {bookingUrl} from '../content/site.js';
+import {startBotId} from '../lib/botid.js';
 import {
   CONSENT_LABEL,
   EMAIL_STEP,
@@ -26,6 +27,9 @@ export default function App() {
   const [mapId] = useState(newMapId);
   const headingRef = useRef(null);
   const firstRenderRef = useRef(true);
+
+  // BotID must load before the quiz posts its results; the quiz takes a minute.
+  useEffect(startBotId, []);
 
   useEffect(() => {
     if (firstRenderRef.current) {

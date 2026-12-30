@@ -2,17 +2,10 @@
 // static landing pages and the React pages render the same form:
 //   mountSignup(container, {offer: 'startup-skills', submitLabel: 'Send me the list'})
 // It posts to /api/signup. The offer id decides the GHL tags on the server.
-import {initBotId} from 'botid/client/core';
+import {startBotId} from './botid.js';
 import {readAttribution} from './attribution.js';
 import {SIGNUP_OFFERS, consentText} from './signup.js';
 import './signup-form.css';
-
-let botIdStarted = false;
-function startBotId() {
-  if (botIdStarted) return;
-  botIdStarted = true;
-  initBotId({protect: [{path: '/api/signup', method: 'POST'}]});
-}
 
 export function mountSignup(container, {offer, submitLabel = 'Sign up', variant = 'card'} = {}) {
   if (!Object.hasOwn(SIGNUP_OFFERS, offer)) throw new Error(`Unknown signup offer: ${offer}`);

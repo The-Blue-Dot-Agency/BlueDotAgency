@@ -1,7 +1,9 @@
 // The lead relay against a stubbed fetch: nothing here reaches GHL.
 import assert from 'node:assert/strict';
 import {afterEach, beforeEach, test} from 'node:test';
-import handler from '../../api/automationbuddy-lead.js';
+import {createHandler} from '../../api/automationbuddy-lead.js';
+
+const handler = createHandler({botCheck: async () => false});
 
 const ORIGIN = 'https://www.thebluedotagency.com';
 let calls;
@@ -29,7 +31,7 @@ function mapId() {
   return mapCounter.toString(16).padStart(16, '0');
 }
 
-async function post(body, headers = {}) {
+async function post(body, headers = {}, use = handler) {
   const res = {
     statusCode: 0,
     body: null,
@@ -43,7 +45,7 @@ async function post(body, headers = {}) {
       return this;
     },
   };
-  await handler({method: 'POST', headers: {origin: ORIGIN, 'content-type': 'application/json', ...headers}, body}, res);
+  await use({method: 'POST', headers: {origin: ORIGIN, 'content-type': 'application/json', ...headers}, body}, res);
   return res;
 }
 
@@ -235,4 +237,31 @@ test('a failed rescore reset still adds the tags', async () => {
     console.error = realError;
   }
   assert.ok(calls.at(-1).body.tags.includes('buddy-rescore'));
+});
+
+test('a request BotID calls a bot is refused before any GHL call', async () => {
+  const res = await post(quiz(), {}, createHandler({botCheck: async () => true}));
+  assert.equal(res.statusCode, 403);
+  assert.equal(calls.length, 0);
+});
+
+test('a failing bot check refuses the request instead of letting it through', async () => {
+  const failing = createHandler({
+    botCheck: async () => {
+      throw new Error('botid down');
+    },
+  });
+  const res = await post(quiz(), {}, failing);
+  assert.equal(res.statusCode, 503);
+  assert.equal(calls.length, 0);
+});
+
+test('a booking click is bot-checked too', async () => {
+  const res = await post(
+    {event: 'click', button: 'book-call', email: 'bot@example.com', map_id: mapId()},
+    {},
+    createHandler({botCheck: async () => true}),
+  );
+  assert.equal(res.statusCode, 403);
+  assert.equal(calls.length, 0);
 });

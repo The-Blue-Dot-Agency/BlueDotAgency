@@ -13,7 +13,7 @@
 // Bot protection, in order: honeypot field and minimum fill time (quietly dropped),
 // Vercel BotID (403), then per-IP and per-email limits (429). The limits live in one
 // instance's memory; the Vercel WAF rate-limit rule on /api/signup is the real cap.
-import {checkBotId} from 'botid/server';
+import {isBot} from './_lib/bot.js';
 import {SIGNUP_OFFERS, consentText} from '../src/lib/signup.js';
 import {
   GHL_LOCATION_ID,
@@ -43,12 +43,6 @@ const MAX_BYTES = 3000; // room for the lead source (about 700 characters at mos
 const MIN_FILL_MS = 1500; // faster than a person can type a name and email
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMITS = {ip: 10, email: 3};
-
-async function isBot(req) {
-  // Plain Node handler, so BotID needs the request headers passed in.
-  const verdict = await checkBotId({advancedOptions: {headers: req.headers}});
-  return verdict.isBot && !verdict.isVerifiedBot;
-}
 
 // Tests pass their own bot check; the deployed function uses BotID.
 export function createHandler({botCheck = isBot} = {}) {

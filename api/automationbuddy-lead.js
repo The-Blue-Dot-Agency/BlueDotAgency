@@ -36,6 +36,7 @@ import {
   text,
 } from './_lib/ghl.js';
 import {attributionFields, attributionNote, cleanAttribution} from './_lib/attribution.js';
+import {isBot} from './_lib/bot.js';
 
 // Idea ids and titles the two quiz pages can send. Anything else is dropped, so a
 // forged request can't choose the headline text that lands in the CRM.
@@ -58,6 +59,9 @@ const LEAD_TAG = 'automation-buddy';
 // Starts the GHL "BD Funnel | Buddy re-score" workflow for a returning quiz taker.
 const RESCORE_TAG = 'buddy-rescore';
 
+// Bot protection, in order: honeypot (quietly dropped), Vercel BotID (403), then
+// per-IP and per-email limits (429). The Vercel WAF rule (5 POSTs/60 s per IP,
+// shared with /api/signup) is the real cap.
 // Best-effort limiter. Serverless instances do not share memory, so this only
 // slows bursts that hit one instance; pair it with a Vercel WAF rate-limit rule
 // on /api/automationbuddy-lead for a real cap.
@@ -67,7 +71,14 @@ const limited = createLimiter(RATE_WINDOW_MS);
 // Map ids already written, so a double click or retry doesn't add a second note.
 const done = new Map();
 
-export default async function handler(req, res) {
+// Tests pass their own bot check; the deployed function uses BotID.
+export function createHandler({botCheck = isBot} = {}) {
+  return (req, res) => handle(req, res, botCheck);
+}
+
+export default createHandler();
+
+async function handle(req, res, botCheck) {
   if (rejectRequest(req, res)) return res;
 
   const token = ghlToken();
@@ -82,6 +93,13 @@ export default async function handler(req, res) {
 
   const payload = buildPayload(body);
   if (!payload) return res.status(400).json({ok: false});
+
+  try {
+    if (await botCheck(req)) return res.status(403).json({ok: false});
+  } catch (error) {
+    console.error('Automation Buddy bot check failed', error?.message || '');
+    return res.status(503).json({ok: false});
+  }
 
   const ip = clientIp(req);
   if (

@@ -15,6 +15,10 @@
 // contacts that already exist, since anyone can type any email:
 // - Never send `tags` on the upsert: GHL replaces every tag the contact has.
 // - Never send names, company or website: a stranger could overwrite a client's.
+// A returning quiz taker (the upsert shows they already have `automation-buddy`)
+// also gets `buddy-rescore`, removed first so GHL sees a new tag. That starts the
+// GHL "Buddy re-score" workflow, which runs Fit score on the new answers, because
+// Lead capture only starts when `automation-buddy` itself is new.
 import {FIX_TITLES} from '../src/lib/automationbuddy.js';
 import {agentifyGhlCustomFields, ghlCustomFields} from '../src/lib/automationbuddy-ghl.js';
 import {OFFER_TITLES} from '../src/lib/automationbuddy-realestate.js';
@@ -25,6 +29,7 @@ import {
   contactIdFrom,
   createLimiter,
   ghl,
+  ghlDelete,
   ghlPut,
   ghlToken,
   rejectRequest,
@@ -48,6 +53,10 @@ const BUTTON_TAGS = {'book-call': 'clicked-booking'}; // starts the GHL Hand-rai
 // visitor their 3 fixes. /automationbuddy only: /agentify shows a different plan and
 // GHL can't tell the two quizzes apart by their fields.
 const MAP_EMAIL_TAG = 'buddy-map-requested';
+// Lead capture starts on this tag, but only the first time a contact gets it.
+const LEAD_TAG = 'automation-buddy';
+// Starts the GHL "BD Funnel | Buddy re-score" workflow for a returning quiz taker.
+const RESCORE_TAG = 'buddy-rescore';
 
 // Best-effort limiter. Serverless instances do not share memory, so this only
 // slows bursts that hit one instance; pair it with a Vercel WAF rate-limit rule
@@ -134,7 +143,26 @@ async function writeLead(payload, token) {
       console.error('Automation Buddy GHL note failed', error?.status || '');
     }
   }
-  await ghl('tags', `/contacts/${contactId}/tags`, {tags: payload.tags}, token, signal);
+  const tags = await withRescore(payload, upsert, contactId, token, signal);
+  await ghl('tags', `/contacts/${contactId}/tags`, {tags}, token, signal);
+}
+
+// A returning quiz taker: remove buddy-rescore so adding it again counts as new.
+async function withRescore(payload, upsert, contactId, token, signal) {
+  if (payload.event !== 'email' || !hasTag(upsert, LEAD_TAG)) return payload.tags;
+  try {
+    await ghlDelete('rescore-reset', `/contacts/${contactId}/tags`, {tags: [RESCORE_TAG]}, token, signal);
+  } catch (error) {
+    // Adding it below still works when the contact didn't have it yet.
+    console.error('Automation Buddy GHL rescore reset failed', error?.status || '');
+  }
+  return [...payload.tags, RESCORE_TAG];
+}
+
+// The upsert returns the contact's tags as they were before this request.
+function hasTag(upsert, tag) {
+  const tags = upsert?.contact?.tags;
+  return Array.isArray(tags) && tags.some((t) => typeof t === 'string' && t.trim().toLowerCase() === tag);
 }
 
 function buildPayload(body) {
@@ -178,11 +206,7 @@ function contactPayload(body, event) {
     customFields,
     attribution,
     note: buildNote({body, mapId, page, route, ideas, attribution}),
-    tags: [
-      'automation-buddy',
-      ...(route ? [`route-${route}`] : []),
-      ...(page === 'automationbuddy' ? [MAP_EMAIL_TAG] : []),
-    ],
+    tags: [LEAD_TAG, ...(route ? [`route-${route}`] : []), ...(page === 'automationbuddy' ? [MAP_EMAIL_TAG] : [])],
   };
 }
 

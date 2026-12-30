@@ -32,9 +32,6 @@ The GHL tag triggers were set on 2026-12-27 and 12-28 (client folder `work/funne
 ## Before deploy (needs approval)
 
 1. **GHL triggers:** done (see above). `/starter-kit` starts AI for Business Owners | Waitlist signup `ed89b091`. `/skills` was removed on 2026-12-29 and redirects to `/`.
-2. **Vercel WAF rate-limit rule:** the in-code limits are per instance only. Suggested rule:
-   - Request path equals `/api/signup`, method POST
-   - Fixed window, 60 s, 5 requests per IP, action Deny (429)
-   - Same idea for `/api/automationbuddy-lead`, as earlier recommended
-3. **BotID:** works on Vercel deployments only (local always returns human). After a preview deploy, submit from the page, not with curl, which is reported as a bot.
+2. **Vercel WAF rate-limit rule:** live since 2026-12-30. The Hobby plan allows one rate-limit rule, so one rule covers both relays: POST `/api/signup` or POST `/api/automationbuddy-lead`, fixed window 60 s, 5 requests per IP (shared counter), then 429. Rule id `rule_rate_limit_automation_buddy_lead_relay_NSaNzn`.
+3. **BotID:** both relays check it (`api/_lib/bot.js`); `src/lib/botid.js` starts it once per page for both paths. It works on Vercel deployments only (local always returns human). After a preview deploy, submit from the page, not with curl, which is reported as a bot.
 4. **Live test:** `GHL_PRIVATE_TOKEN` is set for Production only. Either add it to Preview for one test, or test after the production deploy. Use one test contact per offer, check the tags and workflow runs, then delete the contacts.

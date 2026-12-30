@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {bookingUrl} from '../content/site.js';
+import {startBotId} from '../lib/botid.js';
 import LeakAnimation from './LeakAnimation.jsx';
 import {trackBookCall} from '../lib/automationbuddy.js';
 import {
@@ -34,6 +35,9 @@ export default function RealEstateApp() {
   const [mapId, setMapId] = useState(newMapId);
   const headingRef = useRef(null);
   const firstRenderRef = useRef(true);
+
+  // BotID must load before the quiz posts its results; the quiz takes a minute.
+  useEffect(startBotId, []);
 
   useEffect(() => {
     if (firstRenderRef.current) {

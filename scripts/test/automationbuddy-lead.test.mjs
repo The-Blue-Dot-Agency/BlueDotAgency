@@ -178,3 +178,61 @@ test('an /agentify lead writes the mapped real estate fields', async () => {
   );
   assert.match(calls[1].body.body, /Lead volume: 60 a month/);
 });
+
+function upsertReturns(contact) {
+  globalThis.fetch = async (url, init) => {
+    calls.push({url: String(url), method: init.method, body: JSON.parse(init.body)});
+    const json = String(url).endsWith('/contacts/upsert') ? {contact: {id: 'abc123', ...contact}, new: false} : {};
+    return new Response(JSON.stringify(json), {status: 200});
+  };
+}
+
+test('a returning quiz taker gets buddy-rescore, removed first so it counts as new', async () => {
+  upsertReturns({tags: ['newsletter', 'Automation-Buddy']});
+  const res = await post(quiz());
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(
+    calls.map((c) => `${c.method} ${new URL(c.url).pathname}`),
+    [
+      'POST /contacts/upsert',
+      'POST /contacts/abc123/notes',
+      'DELETE /contacts/abc123/tags',
+      'POST /contacts/abc123/tags',
+    ],
+  );
+  assert.deepEqual(calls[2].body.tags, ['buddy-rescore']);
+  assert.deepEqual(calls[3].body.tags, ['automation-buddy', 'buddy-map-requested', 'buddy-rescore']);
+});
+
+test('a first quiz, or a contact without automation-buddy, is not re-scored', async () => {
+  upsertReturns({tags: ['newsletter']});
+  await post(quiz());
+  upsertReturns({});
+  await post(quiz());
+  assert.ok(calls.every((c) => c.method !== 'DELETE'));
+  assert.ok(calls.every((c) => !(c.body.tags || []).includes('buddy-rescore')));
+});
+
+test('a booking click never re-scores', async () => {
+  upsertReturns({tags: ['automation-buddy']});
+  await post({event: 'click', button: 'book-call', email: 'a@b.co', map_id: mapId()});
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[1].body.tags, ['clicked-booking']);
+});
+
+test('a failed rescore reset still adds the tags', async () => {
+  globalThis.fetch = async (url, init) => {
+    calls.push({url: String(url), method: init.method, body: JSON.parse(init.body)});
+    if (init.method === 'DELETE') return new Response('{}', {status: 500});
+    const json = String(url).endsWith('/contacts/upsert') ? {contact: {id: 'abc123', tags: ['automation-buddy']}} : {};
+    return new Response(JSON.stringify(json), {status: 200});
+  };
+  const realError = console.error;
+  console.error = () => {};
+  try {
+    assert.equal((await post(quiz())).statusCode, 200);
+  } finally {
+    console.error = realError;
+  }
+  assert.ok(calls.at(-1).body.tags.includes('buddy-rescore'));
+});

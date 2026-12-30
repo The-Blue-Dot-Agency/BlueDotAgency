@@ -20,6 +20,10 @@ export function ghlPut(step, path, body, token, signal) {
   return request({method: 'PUT', step, path, body, token, signal});
 }
 
+export function ghlDelete(step, path, body, token, signal) {
+  return request({method: 'DELETE', step, path, body, token, signal});
+}
+
 async function request({method, step, path, body, token, signal}) {
   let response;
   try {

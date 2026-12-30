@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Listing Sales Machine | The Blue Dot Agency</title>
+    <title>Tech and Marketing for Realtors of the Future | The Blue Dot Agency</title>
     <meta
       name="description"
       content="Plug your next listing into a sales machine, free. More showings and faster follow-up for listing agents."
@@ -16,7 +16,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="The Blue Dot Agency" />
     <meta property="og:url" content="https://www.thebluedotagency.com/3d" />
-    <meta property="og:title" content="Listing Sales Machine" />
+    <meta property="og:title" content="Tech and Marketing for Realtors of the Future" />
     <meta
       property="og:description"
       content="Plug your next listing into a sales machine, free. More showings and faster follow-up for listing agents."
@@ -24,11 +24,12 @@
     <meta property="og:image" content="https://www.thebluedotagency.com/assets/blue-dot/work/juniper/poster.webp" />
     <meta property="og:image:alt" content="Juniper House kitchen, an invented sample home. Virtual rendering." />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#16322d" />
+    <meta name="theme-color" content="#1b2420" />
     <link rel="stylesheet" href="/src/landing/3d.css" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
+    <canvas id="house" aria-hidden="true"></canvas>
     <div class="lux">
       <header class="top">
         <a class="brand" href="/" aria-label="Blue Dot home">
@@ -39,158 +40,163 @@
       </header>
 
       <main id="main">
-        <section class="hero" aria-labelledby="hero-title">
-          <p class="kicker">For listing agents</p>
-          <h1 id="hero-title">More showings. Faster follow-up.</h1>
-          <p class="offer">
-            I'll plug your next listing into a sales machine, free. If you like it, I'll run it for the next 50.
-          </p>
-          <div class="actions">
+        <section class="stop hero" aria-labelledby="hero-title">
+          <div class="panel">
+            <p class="kicker">For listing agents</p>
+            <!-- Hero line: edit src/landing/3d-copy.js. The heading below is the no-JS fallback. -->
+            <h1 id="hero-title">Tech and Marketing for Realtors of the Future</h1>
+            <p class="offer">
+              I'll plug your next listing into a sales machine, free. If you like it, I'll run it for the next 50.
+            </p>
+            <p class="outcome">More showings. Faster follow-up.</p>
+            <div class="actions">
+              <a
+                class="pill fill"
+                data-booking
+                href="mailto:team@thebluedotagency.com?subject=Plug%20in%20your%20next%20listing&amp;body=Hi%20Blue%20Dot%2C%20I%27d%20like%20to%20plug%20my%20next%20listing%20into%20the%20sales%20machine."
+                >Plug in your next listing</a
+              >
+            </div>
+            <p class="door">
+              Running a team?
+              <a href="/agentify">Take the 3-minute check</a>
+            </p>
+            <p class="note">
+              Nearly 10 years in real estate. We build the landing pages, funnels and follow-up behind the listing.
+            </p>
+          </div>
+        </section>
+
+        <section class="stop" aria-labelledby="problem-title">
+          <div class="panel">
+            <p class="kicker">The problem</p>
+            <h2 id="problem-title">Sellers judge the effort they can see.</h2>
+            <p>
+              A listing can look finished and still lose people. Buyers open the tour, ask a question, and then the lead
+              goes quiet. The seller never sees the follow-up, so they judge the work by the page, the replies and the
+              showings that actually get booked.
+            </p>
+          </div>
+        </section>
+
+        <section class="stop" aria-labelledby="machine-title">
+          <div class="panel wide">
+            <p class="kicker">The machine</p>
+            <h2 id="machine-title">What sits behind the listing</h2>
+            <p class="lead">
+              The tour comes from proven software: Matterport for real homes, and tools like Strukt for homes not built
+              yet. We build the rest.
+            </p>
+            <ol class="machine">
+              <li>
+                <strong>A landing page for each listing.</strong>
+                Tour, photos, key facts, and one link to text or post.
+              </li>
+              <li>
+                <strong>Lead capture.</strong>
+                Visitors leave a name and phone to unlock the floor plan, price sheet or full tour.
+              </li>
+              <li>
+                <strong>Speed-to-lead follow-up.</strong>
+                Instant text and email from the agent's number through GoHighLevel, the CRM.
+              </li>
+              <li>
+                <strong>Showing booking.</strong>
+                Straight into the agent's calendar.
+              </li>
+              <li>
+                <strong>A weekly seller report.</strong>
+                Views, leads and showings booked, ready for the agent to forward to the homeowner.
+              </li>
+            </ol>
+            <p class="guarantee">
+              If we don't get every new lead a reply in under 5 minutes by day 30, we work for free until we do. Labor
+              only.
+            </p>
+          </div>
+        </section>
+
+        <section class="stop" aria-labelledby="steps-title">
+          <div class="panel">
+            <p class="kicker">How it works</p>
+            <h2 id="steps-title">Three steps</h2>
+            <ol class="steps">
+              <li>
+                <span>1</span>
+                <h3>We set up your next listing free</h3>
+                <p>The page, the capture, the follow-up, the booking and the seller report.</p>
+              </li>
+              <li>
+                <span>2</span>
+                <h3>You see the leads</h3>
+                <p>You watch the replies, the booked showings and the weekly report on a real listing.</p>
+              </li>
+              <li>
+                <span>3</span>
+                <h3>We run the next 50</h3>
+                <p>If you like the first listing, we keep the machine running for the next 50.</p>
+              </li>
+            </ol>
+            <p class="note">Home builders can use the same machine on a home that is not built yet.</p>
+          </div>
+        </section>
+
+        <section class="stop" aria-labelledby="proof-title">
+          <div class="panel wide">
+            <p class="kicker">Builds</p>
+            <h2 id="proof-title">Three places to look</h2>
+            <div class="cards">
+              <article class="card">
+                <img
+                  src="/assets/blue-dot/3d/juniper-above.webp"
+                  alt="Juniper House seen from above. Invented sample home. Virtual rendering."
+                  width="1300"
+                  height="960"
+                  loading="lazy"
+                />
+                <p class="label">Invented sample home. Virtual rendering.</p>
+                <h3>Juniper House</h3>
+                <p>A sample 3D home we built so you can walk a floor plan in the browser. It is not a real property.</p>
+                <a class="pill" href="/walkthrough/juniper-house">Walk through Juniper House</a>
+              </article>
+
+              <article class="card">
+                <p class="label">Real case study</p>
+                <h3>The Vista</h3>
+                <p>
+                  Iris's own furnished rental in Las Vegas, with a live rental funnel: a landing page, screening and
+                  follow-up. This is the sales machine running on a real home.
+                </p>
+              </article>
+
+              <article class="card">
+                <p class="label">For teams and brokers</p>
+                <h3>Agentify</h3>
+                <p>
+                  Automation Buddy for Real Estate. A free 3-minute check. We don't replace the agent. We agentify
+                  everything around them.
+                </p>
+                <a class="pill" href="/agentify">Take the 3-minute check</a>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section class="stop cta" id="apply" aria-labelledby="cta-title">
+          <div class="panel">
+            <h2 id="cta-title">Plug in your next listing</h2>
+            <p>Tell us about the listing. We will set up the first one free.</p>
             <a
               class="pill fill"
               data-booking
               href="mailto:team@thebluedotagency.com?subject=Plug%20in%20your%20next%20listing&amp;body=Hi%20Blue%20Dot%2C%20I%27d%20like%20to%20plug%20my%20next%20listing%20into%20the%20sales%20machine."
               >Plug in your next listing</a
             >
+            <p class="door">
+              Running a team?
+              <a href="/agentify">Take the 3-minute check</a>
+            </p>
           </div>
-          <p class="door">
-            Running a team?
-            <a href="/agentify">Take the 3-minute check</a>
-          </p>
-          <p class="note">
-            Nearly 10 years in real estate. We build the landing pages, funnels and follow-up behind the listing.
-          </p>
-          <figure class="hero-shot">
-            <img
-              src="/assets/blue-dot/work/juniper/poster.webp"
-              alt="Juniper House kitchen, an invented sample home. Virtual rendering."
-              width="1280"
-              height="720"
-            />
-            <figcaption>Juniper House. Invented sample home. Virtual rendering.</figcaption>
-          </figure>
-        </section>
-
-        <section class="block" aria-labelledby="problem-title">
-          <p class="kicker">The problem</p>
-          <h2 id="problem-title">Sellers judge the effort they can see.</h2>
-          <p>
-            A listing can look finished and still lose people. Buyers open the tour, ask a question, and then the lead
-            goes quiet. The seller never sees the follow-up, so they judge the work by the page, the replies and the
-            showings that actually get booked.
-          </p>
-        </section>
-
-        <section class="block" aria-labelledby="machine-title">
-          <p class="kicker">The machine</p>
-          <h2 id="machine-title">What sits behind the listing</h2>
-          <p class="lead">
-            The tour comes from proven software: Matterport for real homes, and tools like Strukt for homes not built
-            yet. We build the rest.
-          </p>
-          <ol class="machine">
-            <li>
-              <strong>A landing page for each listing.</strong>
-              Tour, photos, key facts, and one link to text or post.
-            </li>
-            <li>
-              <strong>Lead capture.</strong>
-              Visitors leave a name and phone to unlock the floor plan, price sheet or full tour.
-            </li>
-            <li>
-              <strong>Speed-to-lead follow-up.</strong>
-              Instant text and email from the agent's number through GoHighLevel, the CRM.
-            </li>
-            <li>
-              <strong>Showing booking.</strong>
-              Straight into the agent's calendar.
-            </li>
-            <li>
-              <strong>A weekly seller report.</strong>
-              Views, leads and showings booked, ready for the agent to forward to the homeowner.
-            </li>
-          </ol>
-          <p class="guarantee">
-            If we don't get every new lead a reply in under 5 minutes by day 30, we work for free until we do. Labor
-            only.
-          </p>
-        </section>
-
-        <section class="block" aria-labelledby="proof-title">
-          <p class="kicker">Builds</p>
-          <h2 id="proof-title">Three places to look</h2>
-          <div class="cards">
-            <article class="card">
-              <img
-                src="/assets/blue-dot/3d/juniper-above.webp"
-                alt="Juniper House seen from above. Invented sample home. Virtual rendering."
-                width="1300"
-                height="960"
-                loading="lazy"
-              />
-              <p class="label">Invented sample home. Virtual rendering.</p>
-              <h3>Juniper House</h3>
-              <p>A sample 3D home we built so you can walk a floor plan in the browser. It is not a real property.</p>
-              <a class="pill" href="/walkthrough/juniper-house">Walk through Juniper House</a>
-            </article>
-
-            <article class="card">
-              <p class="label">Real case study</p>
-              <h3>The Vista</h3>
-              <p>
-                Iris's own furnished rental in Las Vegas, with a live rental funnel: a landing page, screening and
-                follow-up. This is the sales machine running on a real home.
-              </p>
-            </article>
-
-            <article class="card">
-              <p class="label">For teams and brokers</p>
-              <h3>Agentify</h3>
-              <p>
-                Automation Buddy for Real Estate. A free 3-minute check. We don't replace the agent. We agentify
-                everything around them.
-              </p>
-              <a class="pill" href="/agentify">Take the 3-minute check</a>
-            </article>
-          </div>
-        </section>
-
-        <section class="block" aria-labelledby="steps-title">
-          <p class="kicker">How it works</p>
-          <h2 id="steps-title">Three steps</h2>
-          <ol class="steps">
-            <li>
-              <span>1</span>
-              <h3>We set up your next listing free</h3>
-              <p>The page, the capture, the follow-up, the booking and the seller report.</p>
-            </li>
-            <li>
-              <span>2</span>
-              <h3>You see the leads</h3>
-              <p>You watch the replies, the booked showings and the weekly report on a real listing.</p>
-            </li>
-            <li>
-              <span>3</span>
-              <h3>We run the next 50</h3>
-              <p>If you like the first listing, we keep the machine running for the next 50.</p>
-            </li>
-          </ol>
-          <p class="note">Home builders can use the same machine on a home that is not built yet.</p>
-        </section>
-
-        <section class="cta" id="apply" aria-labelledby="cta-title">
-          <h2 id="cta-title">Plug in your next listing</h2>
-          <p>Tell us about the listing. We will set up the first one free.</p>
-          <a
-            class="pill fill"
-            data-booking
-            href="mailto:team@thebluedotagency.com?subject=Plug%20in%20your%20next%20listing&amp;body=Hi%20Blue%20Dot%2C%20I%27d%20like%20to%20plug%20my%20next%20listing%20into%20the%20sales%20machine."
-            >Plug in your next listing</a
-          >
-          <p class="door">
-            Running a team?
-            <a href="/agentify">Take the 3-minute check</a>
-          </p>
         </section>
       </main>
 
@@ -199,7 +205,10 @@
           <img src="/assets/blue-dot/3d/mark.svg" alt="" width="32" height="32" />
           <span>The Blue Dot Agency, Las Vegas</span>
         </a>
-        <p>Juniper House is an invented sample home. Virtual rendering. It is not a real property.</p>
+        <p>
+          The house on this page and Juniper House are invented sample homes. Virtual rendering. They are not real
+          properties.
+        </p>
         <p>
           <a href="/">Home</a>
           ·

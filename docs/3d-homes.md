@@ -14,7 +14,11 @@ The other ring project, A Real Home In 3D, is pictures and a short film only. Ne
 
 `/3d` (`3d/index.html`) is the noindex Listing Sales Machine page for listing agents. `/3D` redirects to it, because Vercel paths are case-sensitive.
 
-- Styles and behavior live in `src/landing/3d.css` and `src/landing/3d.js`. Juniper House pictures are in `public/assets/blue-dot/3d/` and `public/assets/blue-dot/work/juniper/`.
+- The hero line lives in `src/landing/3d-copy.js`. Keep the same sentence in the HTML heading for visitors without JavaScript.
+- A lightweight Three.js house sits behind the copy. Scroll moves the camera from the front of the house, through the front door, and into the rooms. Each stop carries one part of the offer.
+- The pointer opens nearby windows and the door, moves curtains, rustles trees, and ripples the pool and fountain. There is no flashlight or daylight cursor.
+- Phones use a lighter scene: lower pixel ratio, no shadows, fewer trees. `prefers-reduced-motion` keeps a still frame.
+- Fonts are Fraunces for headings and Outfit for body, both self-hosted.
 - Juniper House is an invented sample home, labeled Virtual rendering. The footer says so. Keep that line.
 - The Vista card is a real case study of the sales machine. Do not add photos, the address, interior details or numbers until Iris approves them.
 - The page has no prices. Plug in your next listing opens a filled-in email to team@thebluedotagency.com, and `utm_` tags are added to that email.

@@ -12,7 +12,7 @@
   --mark-blue: #0099ff;
   --mark-blue-soft: #8fd0ff;
   /* Widest a nav side can open to; fits three links, including Real Estate. */
-  --notch-side: 400px;
+  --notch-side: 460px;
   --wrap: min(1154px, 100% - 40px);
   font-family: 'Inter Variable', Inter, Arial, sans-serif;
   /* The design uses Inter Display at every size. */
@@ -180,6 +180,7 @@ summary:focus-visible {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
+  width: min(860px, calc(100vw - 48px));
   height: 57px;
   padding: 0 80px;
   transform: translateX(-50%);
@@ -213,7 +214,7 @@ summary:focus-visible {
 }
 .bd-notch-links {
   display: flex;
-  gap: 32px;
+  gap: 24px;
   overflow: hidden;
   max-width: 0;
   opacity: 0;

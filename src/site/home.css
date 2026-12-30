@@ -803,6 +803,9 @@
 }
 
 /* Real estate doors */
+.bd-re {
+  padding-bottom: 24px;
+}
 .bd-re-cards {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -76,7 +76,7 @@ function Statement() {
 
 function RealEstate() {
   return (
-    <section className="bd-section bd-wrap" aria-labelledby="real-estate-title">
+    <section className="bd-section bd-wrap bd-re" aria-labelledby="real-estate-title">
       <Tag>Real Estate</Tag>
       <h2 id="real-estate-title">Built for real estate</h2>
       <div className="bd-re-cards">

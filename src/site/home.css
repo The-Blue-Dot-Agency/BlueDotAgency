@@ -802,6 +802,30 @@
   margin-bottom: 4px;
 }
 
+/* Real estate doors */
+.bd-re-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.bd-re-card {
+  display: flex;
+  align-items: flex-end;
+  min-height: 180px;
+  padding: 28px 24px;
+  color: inherit;
+  text-decoration: none;
+}
+.bd-re-card h3 {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+.bd-re-card:hover {
+  background: radial-gradient(70% 45% at 50% 0%, rgba(255, 255, 255, 0.12), transparent 70%), rgba(28, 28, 28, 0.95);
+}
+
 /* Tablet and phone */
 @media (max-width: 1099px) {
   .bd-steps {
@@ -847,7 +871,8 @@
     width: 100%;
   }
   .bd-plans,
-  .bd-faq {
+  .bd-faq,
+  .bd-re-cards {
     grid-template-columns: 1fr;
   }
   .bd-compare-cols {

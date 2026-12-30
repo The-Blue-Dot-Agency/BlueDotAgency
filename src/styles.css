@@ -11,8 +11,8 @@
   --blue: #0055ff;
   --mark-blue: #0099ff;
   --mark-blue-soft: #8fd0ff;
-  /* Widest a nav side can open to; fits three links. */
-  --notch-side: 320px;
+  /* Widest a nav side can open to; fits three links, including Real Estate. */
+  --notch-side: 400px;
   --wrap: min(1154px, 100% - 40px);
   font-family: 'Inter Variable', Inter, Arial, sans-serif;
   /* The design uses Inter Display at every size. */

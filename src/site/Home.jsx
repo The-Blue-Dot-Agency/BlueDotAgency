@@ -74,6 +74,23 @@ function Statement() {
   );
 }
 
+function RealEstate() {
+  return (
+    <section className="bd-section bd-wrap" aria-labelledby="real-estate-title">
+      <Tag>Real Estate</Tag>
+      <h2 id="real-estate-title">Built for real estate</h2>
+      <div className="bd-re-cards">
+        <a className="bd-card bd-re-card" href="/3d">
+          <h3>Listing agents: plug your next listing into a sales machine</h3>
+        </a>
+        <a className="bd-card bd-re-card" href="/agentify">
+          <h3>Teams and brokers: take the free 3-minute check</h3>
+        </a>
+      </div>
+    </section>
+  );
+}
+
 const stepVisuals = [AuditPanel, IntegrationsPanel, UpdatesPanel];
 
 function Steps() {
@@ -302,6 +319,7 @@ export function Home() {
     <>
       <Hero />
       <Statement />
+      <RealEstate />
       <WorkRing />
       <Steps />
       <About />

@@ -1,12 +1,14 @@
 // /3d: attribution, apply-email tags, hero line, and the scroll-driven house scene.
 import {captureAttribution} from '../lib/attribution.js';
-import {HERO_LINE} from './3d-copy.js';
+import {HERO_LINE, HERO_SUBLINE} from './3d-copy.js';
 import {createHouseScene} from './house-scene.js';
 
 captureAttribution();
 
 const hero = document.getElementById('hero-title');
 if (hero) hero.textContent = HERO_LINE;
+const subline = document.getElementById('hero-subline');
+if (subline) subline.textContent = HERO_SUBLINE;
 document.title = `${HERO_LINE} | The Blue Dot Agency`;
 
 const tags = [...new URLSearchParams(window.location.search)]

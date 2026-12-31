@@ -140,6 +140,20 @@ body {
 .lux .cards .tilt > p {
   min-height: 4.2em;
 }
+.lux .cards .tilt:last-child .shape {
+  background: #4d6972;
+}
+.lux .cards .tilt:last-child .shape img {
+  position: absolute;
+  left: 54%;
+  bottom: 0;
+  width: auto;
+  height: 82%;
+  max-width: none;
+  object-fit: contain;
+  object-position: center bottom;
+  transform: translateX(-50%);
+}
 .lux a.tilt .shape img {
   transition: filter 0.6s ease;
 }
@@ -341,6 +355,10 @@ body {
     width: 100%;
     min-height: 600px;
     max-height: max(600px, 100svh);
+  }
+  .lux .open .cards {
+    top: auto !important;
+    bottom: 36px;
   }
   .lux .steps ol {
     grid-template-rows: minmax(0, 1fr) auto;

@@ -7,7 +7,7 @@ When a deal reaches the **Send invoice** stage, the GHL workflow "BD Funnel | Se
 A GHL **Webhook** action (not the browser), so there is no Origin check and no BotID on this route. The shared secret is the gate.
 
 - `POST https://www.thebluedotagency.com/api/auto-invoice`
-- Header `Authorization: Bearer <AUTO_INVOICE_SECRET>`
+- Header `Authorization: Bearer {{custom_values.auto_invoice_secret}}`. The secret is stored in the GHL Custom Value "Auto invoice secret" (Settings > Custom Values), not in the workflow, so exporting or copying the workflow doesn't leak it. GHL shows custom values in plain text to anyone with settings access.
 - Custom data `opportunityId = {{opportunity.id}}`. A direct call with the body `{"opportunityId": "..."}` (that key only) also works.
 
 ## What it checks (`api/_lib/auto-invoice.js`)
@@ -40,8 +40,8 @@ Every other case is a logged skip (`outcome` in the JSON reply). If GHL fails or
 | Var                        |                                                                                                                                                        |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `GHL_INVOICE_TOKEN`        | Its own GHL Private Integration ("AUTO_INVOICE_TOKEN"): invoices read/write, opportunities read, contacts read. Not the website's `GHL_PRIVATE_TOKEN`. |
-| `AUTO_INVOICE_SECRET`      | 32 or more random characters. The same value goes in the GHL webhook header. Surrounding whitespace is trimmed.                                        |
-| `AUTO_INVOICE_SECRET_NEXT` | Optional, for rotation with no downtime: set it, switch the GHL header to it, move it to `AUTO_INVOICE_SECRET`, then remove it.                        |
+| `AUTO_INVOICE_SECRET`      | 32 or more random characters. The same value goes in the GHL Custom Value `auto_invoice_secret`. Surrounding whitespace is trimmed.                    |
+| `AUTO_INVOICE_SECRET_NEXT` | Optional, for rotation with no downtime: set it, change the GHL Custom Value to it, move it to `AUTO_INVOICE_SECRET`, then remove it.                  |
 | `GHL_INVOICE_LIVE_MODE`    | Unset means Stripe test mode. Set it to `true` when going live, or real clients get drafts they can't pay.                                             |
 
 Location, pipeline, stage, Billing type field and sender user are fixed in code.
@@ -50,4 +50,5 @@ Location, pipeline, stage, Billing type field and sender user are fixed in code.
 
 - The Vercel WAF rate-limit rule covers only `/api/automationbuddy-lead` and `/api/signup` (Hobby allows one rule), so this route relies on the secret and the in-code limit.
 - Creating a draft sends no email (checked in test mode 2026-12-31). Amounts are dollars, not cents ($1 deal gave a $1.00 draft).
+- Never paste the secret into the workflow step, a file or a chat; generate it locally and enter it straight into Vercel and the Custom Value.
 - Tests: `scripts/test/auto-invoice.test.mjs` (stubbed GHL; `npm test`).

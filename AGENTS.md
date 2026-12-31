@@ -33,7 +33,7 @@ The goal is to build fast, conversion-focused, content-first pages with minimal 
 - `/src` → entry points (`main.jsx`, `legal.jsx`, `styles.css`), the current site in `/src/site`, the store in `/src/store`
 - `/src/lib` → shared helpers and third-party integration wrappers (create as needed)
 - `/public` → static assets — images, video, `robots.txt`, `sitemap.xml`
-- `/api` → Vercel functions (the Automation Buddy lead relay)
+- `/api` → Vercel functions (the Automation Buddy lead relay, the signup relay, and the GHL auto-invoice relay, see `docs/auto-invoice.md`)
 - `/scripts` → one-off build/media tooling, not part of the shipped app bundle
 
 ## Performance Guidelines

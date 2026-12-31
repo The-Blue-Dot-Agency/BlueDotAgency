@@ -7,18 +7,35 @@
 // shared secret is the gate.
 
 import {MAX_BODY, checkSecret, createDraftInvoice, readOpportunityId, settings} from './_lib/auto-invoice.js';
+import {clientIp, createLimiter} from './_lib/ghl.js';
 
-export function createHandler({create = createDraftInvoice, env = process.env} = {}) {
+const PER_MINUTE = 30; // GHL sends one call per deal move; this only slows guessing
+
+// Bytes in the body. Uses Content-Length when sent; a chunked body is measured after parsing.
+export function bodySize(req) {
+  const declared = Number(req.headers['content-length']);
+  if (Number.isFinite(declared) && declared > 0) return declared;
+  try {
+    return Buffer.byteLength(typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? null));
+  } catch {
+    return Infinity;
+  }
+}
+
+export function createHandler({create = createDraftInvoice, env = process.env, limited = createLimiter(60000)} = {}) {
   return async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     if (req.method !== 'POST') {
       res.setHeader('Allow', 'POST');
       return res.status(405).json({ok: false});
     }
+    if (limited(clientIp(req) || 'unknown', PER_MINUTE)) return res.status(429).json({ok: false});
+
     const config = settings(env);
-    if (!config) return res.status(500).json({ok: false});
-    if (!checkSecret(req.headers.authorization, config.secret)) return res.status(401).json({ok: false});
-    if (Number(req.headers['content-length'] || 0) > MAX_BODY) return res.status(413).json({ok: false});
+    // Missing config answers like a bad secret, so callers can't tell the two apart.
+    if (!config) console.error(JSON.stringify({route: 'auto-invoice', error: 'not configured'}));
+    if (!config || !checkSecret(req.headers.authorization, config.secrets)) return res.status(401).json({ok: false});
+    if (bodySize(req) > MAX_BODY) return res.status(413).json({ok: false});
 
     const opportunityId = readOpportunityId(req.body);
     if (!opportunityId) return res.status(400).json({ok: false});

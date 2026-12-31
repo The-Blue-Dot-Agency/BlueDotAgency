@@ -17,4 +17,4 @@ The other ring project, A Real Home In 3D, is pictures and a short film only. Ne
 - The villa, hall, Full Refresh wall and last wall are Blender renders, and the big words are part of the pictures. Each one also has a real heading for screen readers. Changing a word means a new render.
 - The villa and Juniper House are invented, and the footer says so. Keep that line.
 - The Open House Juniper House card is the only project card that links out, to `/walkthrough/juniper-house/`. The nav mark goes to `/`.
-- The page has no prices. The Apply button opens a filled-in email to team@thebluedotagency.com, and `utm_` tags are added to that email.
+- The page has no prices. The closing “Tell us about your brand” link opens a filled-in email to team@thebluedotagency.com, and `utm_` tags are added to that email.

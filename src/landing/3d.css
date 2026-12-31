@@ -139,6 +139,64 @@ body {
 .lux a.tilt:focus-visible .shape img {
   filter: saturate(0.95) contrast(1.05) brightness(1.06);
 }
+.lux .quiet {
+  font-size: 15px;
+  font-weight: 300;
+  color: #6b6b6b;
+}
+.lux .tour {
+  display: inline-block;
+  position: relative;
+  margin-top: 12px;
+  padding-bottom: 4px;
+  color: #2c2c2c;
+  font-size: 14px;
+  font-weight: 300;
+  letter-spacing: 0.22em;
+  line-height: 1;
+  text-transform: uppercase;
+  transition:
+    color 0.4s ease,
+    opacity 0.4s ease;
+}
+.lux .tour::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0.22em;
+  bottom: 0;
+  border-bottom: 1px solid currentColor;
+}
+.lux a.tilt:hover .tour,
+.lux a.tilt:focus-visible .tour {
+  color: #1a1a1a;
+  opacity: 0.78;
+}
+.lux .close-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 28em);
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  color: #b7b3ac;
+  font-size: 15px;
+  font-weight: 300;
+  text-decoration: none;
+  transition: color 0.4s ease;
+}
+.lux .close-cta span {
+  transition: transform 0.4s ease;
+}
+.lux .close-cta:hover,
+.lux .close-cta:focus-visible {
+  color: #fbf6e6;
+}
+.lux .close-cta:hover span,
+.lux .close-cta:focus-visible span {
+  transform: translateX(3px);
+}
 .lux nav a[href='/'] {
   transition: opacity 0.4s ease;
 }

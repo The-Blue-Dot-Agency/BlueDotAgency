@@ -34,7 +34,9 @@ Every other case is a logged skip (`outcome` in the JSON reply). If GHL fails or
 "BD Funnel | Deposit trial" calls the same URL with custom data `opportunityId = {{opportunity.id}}` and `mode = deposit` (owner decision 2027-01-01: the deposit trial invoice goes out automatically). Any other `mode` value answers 400; no `mode` means the first-payment mode above.
 
 - The deal must be in Client acquisition at **Deposit trial** (`skip_not_deposit_trial_stage`), Open, and the contact must carry `trial-deposit` (`skip_not_deposit_trial`), plus the same DNC, email and contact checks. Billing type and deal value are ignored.
-- Amount: `DEPOSIT_AMOUNT` in `api/_lib/auto-invoice.js`, **$1,000** (refundable, as in the agreement). Changing it is a code change until the configurable deposit (Deposit trial task 2) is built.
+- Amount: the deal's **Deposit amount** field (opportunity custom field `pjVYsJLLL3M13HElFbhS`). Empty means `DEFAULT_DEPOSIT`, **$1,000**. A value that is not a plain amount from $1 to $100,000 means no invoice (`skip_bad_deposit_amount`).
+- Due the next day: the deposit holds the spot for 24 hours.
+- Balance: in first-payment mode, paid deposit invoices for the same deal (same name, status paid) are subtracted from the deal value. The line reads "<deal> (balance after $X deposit paid)". If nothing is left, no draft is made (`skip_no_balance`).
 - Invoice "<deal name> - refundable deposit", one line "Refundable deposit - <deal name>", due in 7 days.
 - It is created as a draft, the duplicate check runs (same rules as above), and only the one kept copy is **emailed** (`POST /invoices/:id/send`, action `email`, from the Invoices sender). Outcome `sent`. If the send fails the step answers 502; a retry finds the unsent draft and sends it instead of creating another. A sent deposit is never sent again (`skip_already_created`).
 - Test mode unless `GHL_INVOICE_LIVE_MODE=true`, like the first-payment mode.

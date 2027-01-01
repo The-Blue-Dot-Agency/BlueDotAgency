@@ -4,7 +4,8 @@ import {afterEach, beforeEach, test} from 'node:test';
 import {bodySize, createHandler} from '../../api/auto-invoice.js';
 import {
   BILLING_TYPE_FIELD_ID,
-  DEPOSIT_AMOUNT,
+  DEFAULT_DEPOSIT,
+  DEPOSIT_FIELD_ID,
   DEPOSIT_TRIAL_STAGE_ID,
   MAX_BODY,
   PIPELINE_ID,
@@ -12,6 +13,8 @@ import {
   checkSecret,
   createDraftInvoice,
   dealAmount,
+  depositAmount,
+  depositPaid,
   invoiceName,
   localDate,
   readOpportunityId,
@@ -398,12 +401,12 @@ test('body: mode is "first" by default, "deposit" when asked, anything else is r
   assert.equal(readRequest({customData: {mode: 'deposit'}}), null);
 });
 
-test('deposit: fixed amount, "- refundable deposit" name, created as draft then emailed once', async () => {
+test('deposit: default amount, "- refundable deposit" name, due next day, created as draft then emailed once', async () => {
   const stub = stubGhl({opp: DEP_OPP, contact: DEP_CONTACT});
   const result = await runDeposit(stub);
   assert.equal(result.outcome, 'sent');
-  assert.equal(result.amount, DEPOSIT_AMOUNT);
-  assert.equal(DEPOSIT_AMOUNT, 1000);
+  assert.equal(result.amount, DEFAULT_DEPOSIT);
+  assert.equal(DEFAULT_DEPOSIT, 1000);
   const [post] = posts(stub.calls);
   assert.equal(post.body.action, 'draft');
   assert.equal(post.body.name, 'Acme Build - refundable deposit');
@@ -411,6 +414,7 @@ test('deposit: fixed amount, "- refundable deposit" name, created as draft then 
   assert.equal(post.body.items[0].amount, 1000, 'never the deal value');
   assert.equal(post.body.items[0].name, 'Refundable deposit - Acme Build');
   assert.equal(post.body.liveMode, false);
+  assert.equal(post.body.dueDate, localDate(new Date(), 1), 'the deposit holds the spot for 24 hours');
   const [send] = sends(stub.calls);
   assert.equal(send.pathname, `/invoices/${result.invoiceId}/send`);
   assert.equal(send.body.action, 'email');
@@ -519,4 +523,52 @@ test('handler: passes the mode through and logs it', async () => {
     bad,
   );
   assert.equal(bad.statusCode, 400);
+});
+
+test('deposit amount: the deal field when set, $1,000 when empty, no invoice when invalid', async () => {
+  const withDeposit = (value) => ({...DEP_OPP, customFields: [{id: DEPOSIT_FIELD_ID, fieldValueNumber: value}]});
+  assert.equal(depositAmount(DEP_OPP), 1000);
+  assert.equal(depositAmount(withDeposit(1500)), 1500);
+  assert.equal(depositAmount(withDeposit('750.50')), 750.5);
+  assert.equal(depositAmount(withDeposit('$2,000')), 2000);
+  assert.equal(depositAmount(withDeposit('')), 1000);
+  for (const bad of [0, -5, 100001, 'abc', [500], {v: 1}])
+    assert.equal(depositAmount(withDeposit(bad)), null, String(bad));
+
+  const stub = stubGhl({opp: withDeposit(1500), contact: DEP_CONTACT});
+  const result = await runDeposit(stub);
+  assert.equal(result.outcome, 'sent');
+  assert.equal(posts(stub.calls)[0].body.items[0].amount, 1500);
+
+  const bad = stubGhl({opp: withDeposit('abc'), contact: DEP_CONTACT});
+  assert.equal((await runDeposit(bad)).outcome, 'skip_bad_deposit_amount');
+  assert.equal(posts(bad.calls).length, 0);
+});
+
+test('first payment: a paid deposit for the same deal is taken off; unpaid or other deals are not', async () => {
+  const depositName = invoiceName(OPP, 'deposit');
+  const invoices = [
+    {_id: 'invDEP0000001', name: depositName, status: 'paid', amountPaid: 1000, createdAt: '2027-01-01T00:00:00Z'},
+    {_id: 'invDEP0000002', name: depositName, status: 'sent', total: 1000, createdAt: '2027-01-01T00:00:01Z'},
+    {_id: 'invOTH0000001', name: 'Other Deal - refundable deposit', status: 'paid', amountPaid: 500},
+  ];
+  assert.equal(depositPaid(invoices, OPP), 1000);
+  const stub = stubGhl({invoices});
+  const result = await run(stub);
+  assert.equal(result.outcome, 'created');
+  assert.equal(result.amount, 1500);
+  assert.equal(result.credit, 1000);
+  const [post] = posts(stub.calls);
+  assert.equal(post.body.items[0].amount, 1500);
+  assert.equal(post.body.items[0].name, 'Acme Build (balance after $1,000 deposit paid)');
+  assert.equal(post.body.name, 'Acme Build - first payment');
+  assert.equal(post.body.dueDate, localDate(new Date(), 7));
+  assert.equal(sends(stub.calls).length, 0, 'the balance is still a draft for review');
+});
+
+test('first payment: no draft when the deposit covers the whole deal', async () => {
+  const invoices = [{_id: 'invDEP0000001', name: invoiceName(OPP, 'deposit'), status: 'paid', amountPaid: 2500}];
+  const stub = stubGhl({invoices});
+  assert.equal((await run(stub)).outcome, 'skip_no_balance');
+  assert.equal(posts(stub.calls).length, 0);
 });

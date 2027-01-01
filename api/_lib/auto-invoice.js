@@ -8,10 +8,14 @@
 //   draft and sends it from GHL.
 // - "deposit": when a deal reaches the Deposit trial stage, "BD Funnel | Deposit
 //   trial" calls it with mode "deposit". This creates the refundable deposit
-//   invoice (DEPOSIT_AMOUNT, fixed here) and emails it to the contact (owner
+//   invoice (the deal's "Deposit amount" field, or DEFAULT_DEPOSIT when it is
+//   empty) and emails it to the contact (owner
 //   decisions 2026-12-31 and 2027-01-01: agents may send invoices; the deposit
 //   trial invoice goes out automatically). It is created as a draft first, the
 //   duplicate check runs, and only the one kept copy is sent.
+//
+// In "first" mode, a paid deposit invoice for the same deal is taken off the
+// deal value, so a converted trial is billed the balance only.
 //
 // The webhook body is only a hint. The deal and contact are re-read from the
 // GHL API with a separate token (GHL_INVOICE_TOKEN: invoices read/write,
@@ -26,9 +30,10 @@ export const PIPELINE_ID = 'vKTBDEM7IiUOd9HgcMXf'; // Client acquisition
 export const SEND_INVOICE_STAGE_ID = '6ee59f22-6815-4640-8ae0-598fd866c6d5';
 export const DEPOSIT_TRIAL_STAGE_ID = '2dcc77de-c737-41f2-9b65-64fb8f6d69a2';
 export const DEPOSIT_TAG = 'trial-deposit'; // added by the Deposit trial workflow before the webhook step
-// Refundable deposit, in dollars (owner 2027-01-01: $1,000, as in the agreement).
-// Fixed here until the configurable deposit (Deposit trial task 2) is built.
-export const DEPOSIT_AMOUNT = 1000;
+// Refundable deposit, in dollars. Set per deal in the "Deposit amount" field
+// (owner 2027-01-01: the deposit is dynamic); $1,000 when the field is empty.
+export const DEFAULT_DEPOSIT = 1000;
+export const DEPOSIT_FIELD_ID = 'pjVYsJLLL3M13HElFbhS';
 export const MODES = ['first', 'deposit'];
 export const BILLING_TYPE_FIELD_ID = 'fm2kA75NCNiXZUWP19Tt';
 export const INVOICE_USER_ID = 'i99hEIz6jJ60CMFt4dec'; // Iris, sender of record
@@ -37,6 +42,7 @@ export const MAX_AMOUNT = 100000;
 export const MAX_BODY = 32 * 1024; // architecture §9 H-1
 export const TIMEOUT_MS = 9000; // same budget as the other relays
 export const DUE_DAYS = 7;
+export const DEPOSIT_DUE_DAYS = 1; // the deposit holds the spot for 24 hours (owner 2027-01-01)
 export const TIME_ZONE = 'America/Los_Angeles';
 const PAGE_SIZE = 100;
 const MAX_PAGES = 10;
@@ -127,24 +133,41 @@ function client(token, fetchImpl, signal) {
   };
 }
 
-// The Billing type value, or undefined when the field is missing or empty. Any
+// A deal custom field's value, or undefined when the field is missing or empty. Any
 // other shape (array, number, object) is returned as-is so the caller skips it.
-function billingType(opportunity) {
+function customField(opportunity, id) {
   const fields = Array.isArray(opportunity.customFields) ? opportunity.customFields : [];
-  const field = fields.find((item) => item && item.id === BILLING_TYPE_FIELD_ID);
+  const field = fields.find((item) => item && item.id === id);
   if (!field) return undefined;
-  const value = field.fieldValueString ?? field.fieldValue ?? field.fieldValueArray ?? field.value;
+  const value =
+    field.fieldValueString ?? field.fieldValueNumber ?? field.fieldValue ?? field.fieldValueArray ?? field.value;
   return value === null || value === undefined || value === '' ? undefined : value;
 }
 
+const billingType = (opportunity) => customField(opportunity, BILLING_TYPE_FIELD_ID);
+
 // Dollars from GHL's monetaryValue, rounded to cents, or null when it is not a plain amount.
 export function dealAmount(opportunity) {
-  const raw = opportunity.monetaryValue;
-  if (typeof raw !== 'number' && typeof raw !== 'string') return null;
-  const text = typeof raw === 'number' ? String(raw) : raw.trim();
-  if (!AMOUNT.test(text)) return null;
-  return Math.round(Number(text) * 100) / 100;
+  return dollars(opportunity.monetaryValue);
 }
+
+// The deposit in dollars: the deal's Deposit amount field, DEFAULT_DEPOSIT when it is
+// empty, or null when it is set but not a plain amount in range (then no invoice).
+export function depositAmount(opportunity) {
+  const raw = customField(opportunity, DEPOSIT_FIELD_ID);
+  if (raw === undefined) return DEFAULT_DEPOSIT;
+  const amount = dollars(raw);
+  return amount === null || amount < MIN_AMOUNT || amount > MAX_AMOUNT ? null : amount;
+}
+
+function dollars(raw) {
+  if (typeof raw !== 'number' && typeof raw !== 'string') return null;
+  const text = typeof raw === 'number' ? String(raw) : raw.trim().replace(/^\$/, '').replace(/,/g, '');
+  if (!AMOUNT.test(text)) return null;
+  return cents(Number(text));
+}
+
+const cents = (value) => Math.round(value * 100) / 100;
 
 export function invoiceName(opportunity, mode = 'first') {
   const suffix = mode === 'deposit' ? 'refundable deposit' : 'first payment';
@@ -173,8 +196,8 @@ export function opportunitySkip(opportunity, opportunityId, mode = 'first') {
     return deposit ? 'skip_not_deposit_trial_stage' : 'skip_not_send_invoice_stage';
   }
   if (opportunity.status !== 'open') return 'skip_not_open';
-  // The deposit is a fixed amount and is one-time whatever the deal's billing type.
-  if (deposit) return contactIdSkip(opportunity);
+  // The deposit is one-time whatever the deal's billing type.
+  if (deposit) return depositAmount(opportunity) === null ? 'skip_bad_deposit_amount' : contactIdSkip(opportunity);
   return amountSkip(opportunity) || billingSkip(opportunity);
 }
 
@@ -244,7 +267,22 @@ export function createDraftInvoice(opportunityId, config, fetchImpl = fetch, now
   return run;
 }
 
-function invoiceBody({opportunity, contact, name, amount, deposit, liveMode, now}) {
+// A paid deposit for the same deal (by invoice name), taken off the first payment.
+export function depositPaid(invoices, opportunity) {
+  const name = invoiceName(opportunity, 'deposit');
+  const paid = invoices.filter((invoice) => invoice && invoice.name === name && invoice.status === 'paid');
+  return cents(paid.reduce((sum, invoice) => sum + (dollars(invoice.amountPaid ?? invoice.total) ?? 0), 0));
+}
+
+const money = (value) =>
+  `$${value.toLocaleString('en-US', {minimumFractionDigits: value % 1 ? 2 : 0, maximumFractionDigits: 2})}`;
+
+function itemName(deal, deposit, credit) {
+  if (deposit) return `Refundable deposit - ${deal}`.slice(0, 120);
+  return credit ? `${deal} (balance after ${money(credit)} deposit paid)`.slice(0, 120) : deal;
+}
+
+function invoiceBody({opportunity, contact, name, amount, deposit, credit, liveMode, now}) {
   const deal = opportunity.name || 'Custom Build';
   const contactName = [contact.firstName, contact.lastName].filter(Boolean).join(' ') || contact.email;
   return {
@@ -254,7 +292,7 @@ function invoiceBody({opportunity, contact, name, amount, deposit, liveMode, now
     currency: 'USD',
     items: [
       {
-        name: deposit ? `Refundable deposit - ${deal}`.slice(0, 120) : deal,
+        name: itemName(deal, deposit, credit),
         currency: 'USD',
         amount,
         qty: 1,
@@ -263,7 +301,7 @@ function invoiceBody({opportunity, contact, name, amount, deposit, liveMode, now
     ],
     contactDetails: {id: contact.id, name: contactName, phoneNo: '', email: contact.email},
     issueDate: localDate(now),
-    dueDate: localDate(now, DUE_DAYS),
+    dueDate: localDate(now, deposit ? DEPOSIT_DUE_DAYS : DUE_DAYS),
     sentTo: {email: [contact.email]},
     liveMode,
     action: 'draft',
@@ -305,7 +343,6 @@ async function draft(opportunityId, {token, liveMode}, fetchImpl, now, mode) {
   const opportunity = (await call('GET', `/opportunities/${opportunityId}`))?.opportunity;
   const dealSkip = opportunitySkip(opportunity, opportunityId, mode);
   if (dealSkip) return {outcome: dealSkip};
-  const amount = deposit ? DEPOSIT_AMOUNT : dealAmount(opportunity);
 
   const contact = (await call('GET', `/contacts/${opportunity.contactId}`))?.contact;
   const personSkip = contactSkip(contact, opportunity.contactId, mode);
@@ -314,7 +351,11 @@ async function draft(opportunityId, {token, liveMode}, fetchImpl, now, mode) {
   // One non-void invoice per deal name per contact, so a repeated webhook does nothing.
   // A deposit draft left unsent by a failed send (the step answered 502) is sent on retry.
   const name = invoiceName(opportunity, mode);
-  const [existing] = (await listInvoices(call, contact.id)).filter(sameDeal(name)).sort(oldestFirst);
+  const invoices = await listInvoices(call, contact.id);
+  const credit = deposit ? 0 : depositPaid(invoices, opportunity);
+  const amount = deposit ? depositAmount(opportunity) : cents(dealAmount(opportunity) - credit);
+  if (amount < MIN_AMOUNT) return {outcome: 'skip_no_balance'};
+  const [existing] = invoices.filter(sameDeal(name)).sort(oldestFirst);
   if (existing && deposit && existing.status === 'draft') {
     await sendInvoice(call, existing._id, liveMode);
     return {outcome: 'sent', invoiceId: existing._id, amount, liveMode};
@@ -324,12 +365,12 @@ async function draft(opportunityId, {token, liveMode}, fetchImpl, now, mode) {
   const created = await call(
     'POST',
     '/invoices/text2pay',
-    invoiceBody({opportunity, contact, name, amount, deposit, liveMode, now}),
+    invoiceBody({opportunity, contact, name, amount, deposit, credit, liveMode, now}),
   );
   const invoiceId = created?.invoice?._id;
   const keep = await keepOldest(call, contact.id, name);
   if (keep && keep._id !== invoiceId) return {outcome: 'skip_duplicate_removed', invoiceId: keep._id};
-  if (!deposit) return {outcome: 'created', invoiceId, amount, liveMode};
+  if (!deposit) return {outcome: 'created', invoiceId, amount, credit, liveMode};
 
   await sendInvoice(call, invoiceId, liveMode);
   return {outcome: 'sent', invoiceId, amount, liveMode};

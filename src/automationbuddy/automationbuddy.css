@@ -178,6 +178,11 @@ body {
 .ab-legal {
   margin-top: 18px;
 }
+.ab-legal a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
 
 .ab-trap {
   position: absolute;

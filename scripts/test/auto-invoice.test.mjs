@@ -4,6 +4,8 @@ import {afterEach, beforeEach, test} from 'node:test';
 import {bodySize, createHandler} from '../../api/auto-invoice.js';
 import {
   BILLING_TYPE_FIELD_ID,
+  DEPOSIT_AMOUNT,
+  DEPOSIT_TRIAL_STAGE_ID,
   MAX_BODY,
   PIPELINE_ID,
   SEND_INVOICE_STAGE_ID,
@@ -13,6 +15,7 @@ import {
   invoiceName,
   localDate,
   readOpportunityId,
+  readRequest,
   settings,
 } from '../../api/_lib/auto-invoice.js';
 import {GHL_LOCATION_ID} from '../../api/_lib/ghl.js';
@@ -50,6 +53,13 @@ function stubGhl({opp = OPP, contact = CONTACT, invoices = [], failOn = null, li
     if (pathname === '/invoices/text2pay') {
       const invoice = {_id: `inv${String(next++).padStart(10, '0')}`, name: init.body && JSON.parse(init.body).name};
       invoices.push({...invoice, status: 'draft', createdAt: new Date(Date.now() + invoices.length).toISOString()});
+      return reply({invoice});
+    }
+    if (pathname.endsWith('/send') && init.method === 'POST') {
+      const id = pathname.split('/')[2];
+      const invoice = invoices.find((item) => item._id === id);
+      if (!invoice) return reply({}, 404);
+      invoice.status = 'sent';
       return reply({invoice});
     }
     if (pathname.startsWith('/invoices/') && init.method === 'DELETE') {
@@ -364,4 +374,149 @@ test('handler: a GHL failure answers 502; logs hold ids, never contact details',
   for (const secretish of [CONTACT.email, CONTACT.firstName, CONTACT.lastName, SECRET, ENV.GHL_INVOICE_TOKEN]) {
     assert.ok(!text.includes(secretish), `log leaked ${secretish}`);
   }
+});
+
+// Deposit mode (Deposit trial task 1): the Deposit trial workflow sends mode "deposit".
+const DEP_OPP = {...OPP, pipelineStageId: DEPOSIT_TRIAL_STAGE_ID, monetaryValue: 2, customFields: []};
+const DEP_CONTACT = {...CONTACT, tags: ['test', 'trial-active', 'trial-deposit']};
+const runDeposit = (stub, now) => createDraftInvoice(OPP_ID, CONFIG, stub.fetchImpl, now, 'deposit');
+const sends = (calls) => calls.filter((call) => call.pathname.endsWith('/send'));
+
+test('body: mode is "first" by default, "deposit" when asked, anything else is rejected', () => {
+  assert.deepEqual(readRequest({opportunityId: OPP_ID}), {opportunityId: OPP_ID, mode: 'first'});
+  assert.deepEqual(readRequest({customData: {opportunityId: OPP_ID}}), {opportunityId: OPP_ID, mode: 'first'});
+  assert.deepEqual(readRequest({customData: {opportunityId: OPP_ID, mode: ''}}), {
+    opportunityId: OPP_ID,
+    mode: 'first',
+  });
+  assert.deepEqual(readRequest({customData: {opportunityId: OPP_ID, mode: 'deposit'}}), {
+    opportunityId: OPP_ID,
+    mode: 'deposit',
+  });
+  assert.equal(readRequest({customData: {opportunityId: OPP_ID, mode: 'balance'}}), null);
+  assert.equal(readRequest({customData: {opportunityId: OPP_ID, mode: ['deposit']}}), null);
+  assert.equal(readRequest({customData: {mode: 'deposit'}}), null);
+});
+
+test('deposit: fixed amount, "- refundable deposit" name, created as draft then emailed once', async () => {
+  const stub = stubGhl({opp: DEP_OPP, contact: DEP_CONTACT});
+  const result = await runDeposit(stub);
+  assert.equal(result.outcome, 'sent');
+  assert.equal(result.amount, DEPOSIT_AMOUNT);
+  assert.equal(DEPOSIT_AMOUNT, 1000);
+  const [post] = posts(stub.calls);
+  assert.equal(post.body.action, 'draft');
+  assert.equal(post.body.name, 'Acme Build - refundable deposit');
+  assert.equal(post.body.name, invoiceName(DEP_OPP, 'deposit'));
+  assert.equal(post.body.items[0].amount, 1000, 'never the deal value');
+  assert.equal(post.body.items[0].name, 'Refundable deposit - Acme Build');
+  assert.equal(post.body.liveMode, false);
+  const [send] = sends(stub.calls);
+  assert.equal(send.pathname, `/invoices/${result.invoiceId}/send`);
+  assert.equal(send.body.action, 'email');
+  assert.equal(send.body.liveMode, false);
+  assert.equal(send.body.altId, GHL_LOCATION_ID);
+  assert.equal(stub.invoices[0].status, 'sent');
+});
+
+test('deposit: ignores billing type, so a retainer deal still gets its deposit', async () => {
+  const opp = {...DEP_OPP, customFields: [{id: BILLING_TYPE_FIELD_ID, fieldValueString: 'Retainer'}]};
+  assert.equal((await runDeposit(stubGhl({opp, contact: DEP_CONTACT}))).outcome, 'sent');
+});
+
+test('deposit: wrong stage, missing trial-deposit tag, do-not-contact and bad email all skip', async () => {
+  assert.equal((await runDeposit(stubGhl({contact: DEP_CONTACT}))).outcome, 'skip_not_deposit_trial_stage');
+  assert.equal((await runDeposit(stubGhl({opp: DEP_OPP}))).outcome, 'skip_not_deposit_trial');
+  const dnc = {...DEP_CONTACT, tags: [...DEP_CONTACT.tags, 'do-not-contact']};
+  assert.equal((await runDeposit(stubGhl({opp: DEP_OPP, contact: dnc}))).outcome, 'skip_do_not_contact');
+  const noEmail = {...DEP_CONTACT, email: 'nope'};
+  assert.equal((await runDeposit(stubGhl({opp: DEP_OPP, contact: noEmail}))).outcome, 'skip_no_email');
+  // "first" mode at the Deposit trial stage stays a skip.
+  assert.equal((await run(stubGhl({opp: DEP_OPP, contact: DEP_CONTACT}))).outcome, 'skip_not_send_invoice_stage');
+});
+
+test('deposit: a repeated webhook sends nothing new; a first-payment invoice does not block it', async () => {
+  const invoices = [{_id: 'invOLD0000001', name: 'Acme Build - first payment', status: 'sent'}];
+  const stub = stubGhl({opp: DEP_OPP, contact: DEP_CONTACT, invoices});
+  assert.equal((await runDeposit(stub)).outcome, 'sent');
+  const again = await runDeposit(stub);
+  assert.equal(again.outcome, 'skip_already_created');
+  assert.equal(posts(stub.calls).length, 1);
+  assert.equal(sends(stub.calls).length, 1);
+});
+
+test('deposit: a cross-instance race that loses the duplicate check sends nothing', async () => {
+  const name = invoiceName(DEP_OPP, 'deposit');
+  const stub = stubGhl({opp: DEP_OPP, contact: DEP_CONTACT});
+  const realFetch = stub.fetchImpl;
+  let listed = 0;
+  const racing = async (url, init) => {
+    const {pathname} = new URL(url);
+    if (pathname === '/invoices/' && init.method === 'GET' && listed++ === 0) {
+      const response = await realFetch(url, init);
+      // The other instance's older draft; that instance sends it.
+      stub.invoices.push({_id: 'other00001', name, status: 'draft', createdAt: '2000-01-01T00:00:00Z'});
+      return response;
+    }
+    return realFetch(url, init);
+  };
+  const result = await createDraftInvoice(OPP_ID, CONFIG, racing, undefined, 'deposit');
+  assert.equal(result.outcome, 'skip_duplicate_removed');
+  assert.equal(sends(stub.calls).length, 0, 'the losing instance emails nothing');
+  assert.deepEqual(
+    stub.invoices.map((invoice) => invoice._id),
+    ['other00001'],
+  );
+});
+
+test('deposit: a failed send throws with the step; the retry sends the same draft', async () => {
+  const invoices = [];
+  const failing = stubGhl({opp: DEP_OPP, contact: DEP_CONTACT, invoices, failOn: '/invoices/inv'});
+  await assert.rejects(runDeposit(failing), (error) => error.step === 'POST /invoices/:id/send');
+  assert.equal(invoices.length, 1);
+  assert.equal(invoices[0].status, 'draft');
+  const retry = stubGhl({opp: DEP_OPP, contact: DEP_CONTACT, invoices});
+  const result = await runDeposit(retry);
+  assert.equal(result.outcome, 'sent');
+  assert.equal(result.invoiceId, invoices[0]._id);
+  assert.equal(posts(retry.calls).length, 0, 'no second invoice');
+  assert.equal(invoices[0].status, 'sent');
+});
+
+test('first payment: an existing draft is never sent on retry', async () => {
+  const invoices = [{_id: 'invOLD0000001', name: invoiceName(OPP), status: 'draft'}];
+  const stub = stubGhl({invoices});
+  assert.equal((await run(stub)).outcome, 'skip_already_created');
+  assert.equal(sends(stub.calls).length, 0);
+});
+
+test('handler: passes the mode through and logs it', async () => {
+  const seen = [];
+  const create = async (id, config, fetchImpl, now, mode) => {
+    seen.push(mode);
+    return {outcome: 'sent'};
+  };
+  const handler = createHandler({create, env: ENV});
+  const res = fakeRes();
+  await handler(
+    {
+      method: 'POST',
+      headers: {authorization: `Bearer ${SECRET}`},
+      body: {customData: {opportunityId: OPP_ID, mode: 'deposit'}},
+    },
+    res,
+  );
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(seen, ['deposit']);
+  assert.ok(logs.some((line) => line.includes('"mode":"deposit"')));
+  const bad = fakeRes();
+  await handler(
+    {
+      method: 'POST',
+      headers: {authorization: `Bearer ${SECRET}`},
+      body: {customData: {opportunityId: OPP_ID, mode: 'x'}},
+    },
+    bad,
+  );
+  assert.equal(bad.statusCode, 400);
 });

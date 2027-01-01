@@ -1,9 +1,17 @@
 // Auto-invoice core, used by /api/auto-invoice.
 //
-// When a deal reaches the Send invoice stage, GHL's "BD Funnel | Send invoice"
-// workflow calls /api/auto-invoice. This creates a DRAFT invoice for the deal
-// value. It never sends it: a person reviews the draft (or changes it to the
-// deposit) and sends it from GHL, so no invoice goes out without a person.
+// Two modes, chosen by customData.mode in the GHL Webhook step:
+//
+// - "first" (default): when a deal reaches the Send invoice stage, GHL's
+//   "BD Funnel | Send invoice" workflow calls /api/auto-invoice. This creates a
+//   DRAFT invoice for the deal value. It never sends it: a person reviews the
+//   draft and sends it from GHL.
+// - "deposit": when a deal reaches the Deposit trial stage, "BD Funnel | Deposit
+//   trial" calls it with mode "deposit". This creates the refundable deposit
+//   invoice (DEPOSIT_AMOUNT, fixed here) and emails it to the contact (owner
+//   decisions 2026-12-31 and 2027-01-01: agents may send invoices; the deposit
+//   trial invoice goes out automatically). It is created as a draft first, the
+//   duplicate check runs, and only the one kept copy is sent.
 //
 // The webhook body is only a hint. The deal and contact are re-read from the
 // GHL API with a separate token (GHL_INVOICE_TOKEN: invoices read/write,
@@ -16,6 +24,12 @@ import {GHL_API, GHL_LOCATION_ID, GHL_VERSION} from './ghl.js';
 // Fixed here, never from env or the request.
 export const PIPELINE_ID = 'vKTBDEM7IiUOd9HgcMXf'; // Client acquisition
 export const SEND_INVOICE_STAGE_ID = '6ee59f22-6815-4640-8ae0-598fd866c6d5';
+export const DEPOSIT_TRIAL_STAGE_ID = '2dcc77de-c737-41f2-9b65-64fb8f6d69a2';
+export const DEPOSIT_TAG = 'trial-deposit'; // added by the Deposit trial workflow before the webhook step
+// Refundable deposit, in dollars (owner 2027-01-01: $1,000, as in the agreement).
+// Fixed here until the configurable deposit (Deposit trial task 2) is built.
+export const DEPOSIT_AMOUNT = 1000;
+export const MODES = ['first', 'deposit'];
 export const BILLING_TYPE_FIELD_ID = 'fm2kA75NCNiXZUWP19Tt';
 export const INVOICE_USER_ID = 'i99hEIz6jJ60CMFt4dec'; // Iris, sender of record
 export const MIN_AMOUNT = 1;
@@ -58,8 +72,17 @@ export function checkSecret(header, secrets) {
 }
 
 // Accepts the GHL "Webhook" action payload (contact and workflow context plus our
-// customData.opportunityId) or a direct call {"opportunityId": "..."} with that key only.
-// Only the opportunity id is used.
+// customData.opportunityId and optional customData.mode) or a direct call
+// {"opportunityId": "..."} with that key only (always mode "first").
+// Only the opportunity id and the mode are used; an unknown mode is rejected.
+export function readRequest(body) {
+  const opportunityId = readOpportunityId(body);
+  if (!opportunityId) return null;
+  const mode = body.customData?.mode;
+  if (mode === undefined || mode === '') return {opportunityId, mode: 'first'};
+  return MODES.includes(mode) ? {opportunityId, mode} : null;
+}
+
 export function readOpportunityId(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
   let id;
@@ -123,8 +146,9 @@ export function dealAmount(opportunity) {
   return Math.round(Number(text) * 100) / 100;
 }
 
-export function invoiceName(opportunity) {
-  return `${opportunity.name || 'Custom Build'} - first payment`.slice(0, 120);
+export function invoiceName(opportunity, mode = 'first') {
+  const suffix = mode === 'deposit' ? 'refundable deposit' : 'first payment';
+  return `${opportunity.name || 'Custom Build'} - ${suffix}`.slice(0, 120);
 }
 
 // YYYY-MM-DD in Blue Dot's time zone, plus optional days.
@@ -139,15 +163,23 @@ export function localDate(now = new Date(), addDays = 0) {
 }
 
 // The deal checks, in order. Returns a skip outcome, or null when a draft may be made.
-export function opportunitySkip(opportunity, opportunityId) {
+export function opportunitySkip(opportunity, opportunityId, mode = 'first') {
   if (!opportunity || typeof opportunity !== 'object') return 'skip_no_opportunity';
   if (opportunity.id !== undefined && opportunity.id !== opportunityId) return 'skip_no_opportunity';
   if (opportunity.locationId !== GHL_LOCATION_ID) return 'skip_wrong_location';
-  if (opportunity.pipelineId !== PIPELINE_ID || opportunity.pipelineStageId !== SEND_INVOICE_STAGE_ID) {
-    return 'skip_not_send_invoice_stage';
+  const deposit = mode === 'deposit';
+  const stage = deposit ? DEPOSIT_TRIAL_STAGE_ID : SEND_INVOICE_STAGE_ID;
+  if (opportunity.pipelineId !== PIPELINE_ID || opportunity.pipelineStageId !== stage) {
+    return deposit ? 'skip_not_deposit_trial_stage' : 'skip_not_send_invoice_stage';
   }
   if (opportunity.status !== 'open') return 'skip_not_open';
+  // The deposit is a fixed amount and is one-time whatever the deal's billing type.
+  if (deposit) return contactIdSkip(opportunity);
   return amountSkip(opportunity) || billingSkip(opportunity);
+}
+
+function contactIdSkip(opportunity) {
+  return typeof opportunity.contactId === 'string' && ID.test(opportunity.contactId) ? null : 'skip_no_contact';
 }
 
 function amountSkip(opportunity) {
@@ -160,15 +192,16 @@ function amountSkip(opportunity) {
 function billingSkip(opportunity) {
   const type = billingType(opportunity);
   if (type !== undefined && type !== 'One-time') return 'skip_retainer_needs_person';
-  if (typeof opportunity.contactId !== 'string' || !ID.test(opportunity.contactId)) return 'skip_no_contact';
-  return null;
+  return contactIdSkip(opportunity);
 }
 
-export function contactSkip(contact, contactId) {
+export function contactSkip(contact, contactId, mode = 'first') {
   if (!contact || typeof contact !== 'object' || contact.id !== contactId) return 'skip_no_contact';
   if (!Array.isArray(contact.tags) && contact.tags !== undefined) return 'skip_no_contact';
-  if ((contact.tags || []).includes('do-not-contact')) return 'skip_do_not_contact';
+  const tags = contact.tags || [];
+  if (tags.includes('do-not-contact')) return 'skip_do_not_contact';
   if (typeof contact.email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email)) return 'skip_no_email';
+  if (mode === 'deposit' && !tags.includes(DEPOSIT_TAG)) return 'skip_not_deposit_trial';
   return null;
 }
 
@@ -202,38 +235,32 @@ const oldestFirst = (a, b) =>
 // Requests in flight on this instance, so a burst of retries runs once here.
 const inFlight = new Map();
 
-// Returns {outcome, ...}. Every outcome except "created" is a deliberate skip.
-export function createDraftInvoice(opportunityId, config, fetchImpl = fetch, now = new Date()) {
-  if (inFlight.has(opportunityId)) return inFlight.get(opportunityId).then(() => ({outcome: 'skip_in_progress'}));
-  const run = draft(opportunityId, config, fetchImpl, now).finally(() => inFlight.delete(opportunityId));
-  inFlight.set(opportunityId, run);
+// Returns {outcome, ...}. Every outcome except "created" and "sent" is a deliberate skip.
+export function createDraftInvoice(opportunityId, config, fetchImpl = fetch, now = new Date(), mode = 'first') {
+  const key = `${mode}:${opportunityId}`;
+  if (inFlight.has(key)) return inFlight.get(key).then(() => ({outcome: 'skip_in_progress'}));
+  const run = draft(opportunityId, config, fetchImpl, now, mode).finally(() => inFlight.delete(key));
+  inFlight.set(key, run);
   return run;
 }
 
-async function draft(opportunityId, {token, liveMode}, fetchImpl, now) {
-  const call = client(token, fetchImpl, AbortSignal.timeout(TIMEOUT_MS));
-
-  const opportunity = (await call('GET', `/opportunities/${opportunityId}`))?.opportunity;
-  const dealSkip = opportunitySkip(opportunity, opportunityId);
-  if (dealSkip) return {outcome: dealSkip};
-  const amount = dealAmount(opportunity);
-
-  const contact = (await call('GET', `/contacts/${opportunity.contactId}`))?.contact;
-  const personSkip = contactSkip(contact, opportunity.contactId);
-  if (personSkip) return {outcome: personSkip};
-
-  // One non-void invoice per deal name per contact, so a repeated webhook does nothing.
-  const name = invoiceName(opportunity);
-  const before = (await listInvoices(call, contact.id)).filter(sameDeal(name));
-  if (before.length) return {outcome: 'skip_already_created', invoiceId: before.sort(oldestFirst)[0]._id};
-
+function invoiceBody({opportunity, contact, name, amount, deposit, liveMode, now}) {
+  const deal = opportunity.name || 'Custom Build';
   const contactName = [contact.firstName, contact.lastName].filter(Boolean).join(' ') || contact.email;
-  const created = await call('POST', '/invoices/text2pay', {
+  return {
     altId: GHL_LOCATION_ID,
     altType: 'location',
     name,
     currency: 'USD',
-    items: [{name: opportunity.name || 'Custom Build', currency: 'USD', amount, qty: 1, type: 'one_time'}],
+    items: [
+      {
+        name: deposit ? `Refundable deposit - ${deal}`.slice(0, 120) : deal,
+        currency: 'USD',
+        amount,
+        qty: 1,
+        type: 'one_time',
+      },
+    ],
     contactDetails: {id: contact.id, name: contactName, phoneNo: '', email: contact.email},
     issueDate: localDate(now),
     dueDate: localDate(now, DUE_DAYS),
@@ -242,13 +269,13 @@ async function draft(opportunityId, {token, liveMode}, fetchImpl, now) {
     action: 'draft',
     userId: INVOICE_USER_ID,
     businessDetails: BUSINESS,
-  });
-  const invoiceId = created?.invoice?._id;
+  };
+}
 
-  // Two deliveries on different instances can both pass the check above. Re-list
-  // and keep only the oldest copy; newer DRAFTS are deleted (never a sent invoice).
-  const after = (await listInvoices(call, contact.id)).filter(sameDeal(name)).sort(oldestFirst);
-  const keep = after[0];
+// Two deliveries on different instances can both pass the duplicate check. Re-list
+// and keep only the oldest copy; newer DRAFTS are deleted (never a sent invoice).
+async function keepOldest(call, contactId, name) {
+  const after = (await listInvoices(call, contactId)).filter(sameDeal(name)).sort(oldestFirst);
   for (const extra of after.slice(1)) {
     if (extra.status !== 'draft' || !ID.test(String(extra._id))) continue;
     const query = new URLSearchParams({altId: GHL_LOCATION_ID, altType: 'location'});
@@ -256,6 +283,54 @@ async function draft(opportunityId, {token, liveMode}, fetchImpl, now) {
       if (error.status !== 404) throw error; // the other delivery already removed it
     });
   }
+  return after[0];
+}
+
+// Deposit only: email the invoice. GHL sends it from the Invoices sender (billing@).
+async function sendInvoice(call, invoiceId, liveMode) {
+  if (!ID.test(String(invoiceId))) throw Object.assign(new Error('no invoice id'), {step: 'invoice id shape'});
+  await call('POST', `/invoices/${invoiceId}/send`, {
+    altId: GHL_LOCATION_ID,
+    altType: 'location',
+    userId: INVOICE_USER_ID,
+    action: 'email',
+    liveMode,
+  });
+}
+
+async function draft(opportunityId, {token, liveMode}, fetchImpl, now, mode) {
+  const call = client(token, fetchImpl, AbortSignal.timeout(TIMEOUT_MS));
+  const deposit = mode === 'deposit';
+
+  const opportunity = (await call('GET', `/opportunities/${opportunityId}`))?.opportunity;
+  const dealSkip = opportunitySkip(opportunity, opportunityId, mode);
+  if (dealSkip) return {outcome: dealSkip};
+  const amount = deposit ? DEPOSIT_AMOUNT : dealAmount(opportunity);
+
+  const contact = (await call('GET', `/contacts/${opportunity.contactId}`))?.contact;
+  const personSkip = contactSkip(contact, opportunity.contactId, mode);
+  if (personSkip) return {outcome: personSkip};
+
+  // One non-void invoice per deal name per contact, so a repeated webhook does nothing.
+  // A deposit draft left unsent by a failed send (the step answered 502) is sent on retry.
+  const name = invoiceName(opportunity, mode);
+  const [existing] = (await listInvoices(call, contact.id)).filter(sameDeal(name)).sort(oldestFirst);
+  if (existing && deposit && existing.status === 'draft') {
+    await sendInvoice(call, existing._id, liveMode);
+    return {outcome: 'sent', invoiceId: existing._id, amount, liveMode};
+  }
+  if (existing) return {outcome: 'skip_already_created', invoiceId: existing._id};
+
+  const created = await call(
+    'POST',
+    '/invoices/text2pay',
+    invoiceBody({opportunity, contact, name, amount, deposit, liveMode, now}),
+  );
+  const invoiceId = created?.invoice?._id;
+  const keep = await keepOldest(call, contact.id, name);
   if (keep && keep._id !== invoiceId) return {outcome: 'skip_duplicate_removed', invoiceId: keep._id};
-  return {outcome: 'created', invoiceId, amount, liveMode};
+  if (!deposit) return {outcome: 'created', invoiceId, amount, liveMode};
+
+  await sendInvoice(call, invoiceId, liveMode);
+  return {outcome: 'sent', invoiceId, amount, liveMode};
 }

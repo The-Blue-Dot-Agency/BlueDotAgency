@@ -29,6 +29,16 @@ The draft is dated today in Pacific time and due in 7 days. The reviewer can cha
 
 Every other case is a logged skip (`outcome` in the JSON reply). If GHL fails or takes longer than 9 seconds overall, the function returns 502, so the workflow step shows as failed. Logs hold only the ids, the outcome and the failing step (for example `GET /contacts/:id`), never contact details.
 
+## Deposit mode (`customData.mode = deposit`)
+
+"BD Funnel | Deposit trial" calls the same URL with custom data `opportunityId = {{opportunity.id}}` and `mode = deposit` (owner decision 2027-01-01: the deposit trial invoice goes out automatically). Any other `mode` value answers 400; no `mode` means the first-payment mode above.
+
+- The deal must be in Client acquisition at **Deposit trial** (`skip_not_deposit_trial_stage`), Open, and the contact must carry `trial-deposit` (`skip_not_deposit_trial`), plus the same DNC, email and contact checks. Billing type and deal value are ignored.
+- Amount: `DEPOSIT_AMOUNT` in `api/_lib/auto-invoice.js`, **$1,000** (refundable, as in the agreement). Changing it is a code change until the configurable deposit (Deposit trial task 2) is built.
+- Invoice "<deal name> - refundable deposit", one line "Refundable deposit - <deal name>", due in 7 days.
+- It is created as a draft, the duplicate check runs (same rules as above), and only the one kept copy is **emailed** (`POST /invoices/:id/send`, action `email`, from the Invoices sender). Outcome `sent`. If the send fails the step answers 502; a retry finds the unsent draft and sends it instead of creating another. A sent deposit is never sent again (`skip_already_created`).
+- Test mode unless `GHL_INVOICE_LIVE_MODE=true`, like the first-payment mode.
+
 ## Requests
 
 - Method POST only (405). At most 30 requests a minute per IP on one instance (429).

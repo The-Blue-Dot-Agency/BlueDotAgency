@@ -170,12 +170,33 @@ const cents = (value) => Math.round(value * 100) / 100;
 // duplicate check and the GHL workflows rely on is always kept.
 const NAME_MAX = 120;
 export function dealName(opportunity) {
-  const name = typeof opportunity.name === 'string' ? opportunity.name.replace(/\s+/g, ' ').trim() : '';
+  const name =
+    typeof opportunity.name === 'string'
+      ? opportunity.name
+          .replace(/[\p{Cc}\p{Cf}]/gu, ' ') // control and bidi characters
+          .replace(/\s+/g, ' ')
+          .trim()
+      : '';
   return name || 'Custom Build';
 }
 
-const fit = (deal, before, after, max = NAME_MAX) =>
-  `${before}${deal.slice(0, Math.max(1, max - before.length - after.length)).trimEnd()}${after}`;
+// Cuts by whole characters (code points), so an emoji is never split.
+const fit = (deal, before, after, max = NAME_MAX) => {
+  const room = Math.max(1, max - Array.from(before).length - Array.from(after).length);
+  return `${before}${Array.from(deal).slice(0, room).join('').trimEnd()}${after}`;
+};
+
+// The name the code before 2027-01-01 gave the same invoice (deal name as-is, whole
+// name cut at 120). Kept for the duplicate check, so a deal billed by the old code
+// is not billed again.
+function legacyName(opportunity, mode) {
+  const suffix = mode === 'deposit' ? 'refundable deposit' : 'first payment';
+  return `${opportunity.name || 'Custom Build'} - ${suffix}`.slice(0, 120);
+}
+
+export function invoiceNames(opportunity, mode = 'first') {
+  return [...new Set([invoiceName(opportunity, mode), legacyName(opportunity, mode)])];
+}
 
 export function invoiceName(opportunity, mode = 'first') {
   const suffix = mode === 'deposit' ? ' - refundable deposit' : ' - first payment';
@@ -252,7 +273,7 @@ async function listInvoices(call, contactId) {
   throw Object.assign(new Error('too many invoices'), {step: 'GET /invoices/ pages'});
 }
 
-const sameDeal = (name) => (invoice) => invoice && invoice.name === name && invoice.status !== 'void';
+const sameDeal = (names) => (invoice) => invoice && names.includes(invoice.name) && invoice.status !== 'void';
 const oldestFirst = (a, b) =>
   String(a.createdAt || '').localeCompare(String(b.createdAt || '')) || String(a._id).localeCompare(String(b._id));
 
@@ -301,8 +322,8 @@ function invoiceBody({opportunity, contact, name, amount, deposit, liveMode, now
 
 // Two deliveries on different instances can both pass the duplicate check. Re-list
 // and keep only the oldest copy; newer DRAFTS are deleted (never a sent invoice).
-async function keepOldest(call, contactId, name) {
-  const after = (await listInvoices(call, contactId)).filter(sameDeal(name)).sort(oldestFirst);
+async function keepOldest(call, contactId, names) {
+  const after = (await listInvoices(call, contactId)).filter(sameDeal(names)).sort(oldestFirst);
   for (const extra of after.slice(1)) {
     if (extra.status !== 'draft' || !ID.test(String(extra._id))) continue;
     const query = new URLSearchParams({altId: GHL_LOCATION_ID, altType: 'location'});
@@ -330,7 +351,8 @@ async function draft(opportunityId, {token, liveMode}, fetchImpl, now, mode) {
   const name = invoiceName(opportunity, mode);
   const {amount} = enteredAmount(opportunity, mode);
   const invoices = await listInvoices(call, contact.id);
-  const [existing] = invoices.filter(sameDeal(name)).sort(oldestFirst);
+  const names = invoiceNames(opportunity, mode);
+  const [existing] = invoices.filter(sameDeal(names)).sort(oldestFirst);
   if (existing) return {outcome: 'skip_already_created', invoiceId: existing._id};
 
   const created = await call(
@@ -339,7 +361,7 @@ async function draft(opportunityId, {token, liveMode}, fetchImpl, now, mode) {
     invoiceBody({opportunity, contact, name, amount, deposit, liveMode, now}),
   );
   const invoiceId = created?.invoice?._id;
-  const keep = await keepOldest(call, contact.id, name);
+  const keep = await keepOldest(call, contact.id, names);
   if (keep && keep._id !== invoiceId) return {outcome: 'skip_duplicate_removed', invoiceId: keep._id};
   return {outcome: 'created', invoiceId, amount, liveMode};
 }

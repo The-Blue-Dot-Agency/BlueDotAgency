@@ -15,6 +15,7 @@ import {
   dealName,
   enteredAmount,
   invoiceName,
+  invoiceNames,
   localDate,
   readOpportunityId,
   readRequest,
@@ -213,7 +214,8 @@ test('handler: the amount comes from GHL, not the webhook body', async () => {
   const body = {opportunity_value: 99999, monetaryValue: 99999, customData: {opportunityId: OPP_ID}};
   await handler({method: 'POST', headers: {authorization: `Bearer ${SECRET}`}, body}, res);
   assert.equal(res.statusCode, 200);
-  assert.equal(posts(stub.calls)[0].body.items[0].amount, 1);
+  assert.equal(res.body.amount, 1);
+  assert.equal(posts(stub.calls)[0].body.items[0].amount, 1, 'the Payment amount, never the body or deal value');
 });
 
 const RETAINER = (value) => ({customFields: [{id: BILLING_TYPE_FIELD_ID, ...value}, PAY(2500)]});
@@ -563,4 +565,36 @@ test('handler: passes the mode through and logs it', async () => {
     bad,
   );
   assert.equal(bad.statusCode, 400);
+});
+
+test('duplicates: an invoice named by the old code still blocks a second one', async () => {
+  const cases = [
+    {name: 'Acme Build ', old: 'Acme Build  - first payment'},
+    {name: '', old: 'Custom Build - first payment'},
+    {name: `${'x'.repeat(110)}`, old: `${'x'.repeat(110)} - first payment`.slice(0, 120)},
+  ];
+  for (const {name, old} of cases) {
+    const opp = {...OPP, name};
+    assert.ok(invoiceNames(opp).includes(old), name);
+    const stub = stubGhl({opp, invoices: [{_id: 'invLEGACY0001', name: old, status: 'sent'}]});
+    assert.equal((await run(stub)).outcome, 'skip_already_created', JSON.stringify(name));
+    assert.equal(posts(stub.calls).length, 0);
+  }
+  const dep = {...DEP_OPP, name: 'Acme Build '};
+  const stub = stubGhl({
+    opp: dep,
+    contact: DEP_CONTACT,
+    invoices: [{_id: 'invLEGACY0002', name: 'Acme Build  - refundable deposit', status: 'sent'}],
+  });
+  assert.equal((await runDeposit(stub)).outcome, 'skip_already_created');
+});
+
+test('names: emoji are never split; control and bidi characters are removed', () => {
+  const emoji = {name: '🚀'.repeat(150)};
+  const name = invoiceName(emoji);
+  assert.ok(name.endsWith(' - first payment'));
+  assert.ok(!name.includes('\uFFFD'));
+  assert.ok(Array.from(name).length <= 120);
+  assert.ok(Array.from(name.replace(' - first payment', '')).every((ch) => ch === '🚀'));
+  assert.equal(dealName({name: 'Acme\u202EBuild\u0007'}), 'Acme Build');
 });

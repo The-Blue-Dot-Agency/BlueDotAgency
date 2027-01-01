@@ -1,6 +1,13 @@
 # Auto-invoice relay (`/api/auto-invoice`)
 
-When a deal reaches the **Send invoice** stage, the GHL workflow "BD Funnel | Send invoice" calls this function. It creates a **draft** GHL invoice for the deal value, minus any refundable deposit the contact has paid (see Conversion below). It never sends the invoice: a person opens Payments > Invoices, checks the amount (or changes it to the agreed deposit), and sends it. The agreement is a separate, signature-only document.
+The team starts it by hand (owner decisions 2027-01-01): enter the amount on the deal, then run the GHL workflow. The function creates a **draft** GHL invoice for **exactly the amount entered**. It never sends an invoice: a person opens Payments > Invoices, checks it, and sends it. No amount is worked out here (deposits are not subtracted) and there is **no default amount** anywhere. The agreement is a separate, signature-only document.
+
+| Mode              | Deal stage (Client acquisition) | Amount field (opportunity)                  | Invoice name                  | Due      |
+| ----------------- | ------------------------------- | ------------------------------------------- | ----------------------------- | -------- |
+| `first` (default) | Send invoice                    | **Payment amount** (`GC0WFJy24u8t17lD2IGn`) | `<deal> - first payment`      | 7 days   |
+| `deposit`         | Deposit trial                   | **Deposit amount** (`pjVYsJLLL3M13HElFbhS`) | `<deal> - refundable deposit` | next day |
+
+A blank field means no invoice (`skip_no_payment_amount` / `skip_no_deposit_amount`). A value that is not a plain amount from $1 to $100,000 (at most 2 decimals; `$` and commas allowed; `1e5` and the like refused) means no invoice (`skip_bad_payment_amount` / `skip_bad_deposit_amount`). The deal value (`monetaryValue`) is never billed.
 
 ## Caller
 
@@ -14,13 +21,14 @@ A GHL **Webhook** action (not the browser), so there is no Origin check and no B
 
 The body is only a hint. The deal and the contact are re-read from GHL, and a draft is made only if all of these hold. Every check fails closed: a missing or oddly shaped value from GHL means no draft.
 
-- The deal id matches, and the deal is in the Blue Dot Live location (`locationId` must be present), in the Client acquisition pipeline at Send invoice, with status Open.
-- The value is a plain dollar amount from $1 to $100,000 (at most 2 decimals; `1e5` and the like are refused).
-- Billing type is exactly `One-time`, or empty. Anything else (Retainer, "One-time + retainer", a list, a number) is left to a person.
+- The deal id matches, and the deal is in the Blue Dot Live location (`locationId` must be present), in the Client acquisition pipeline at the mode's stage, with status Open.
+- The mode's amount field is filled in and valid (table above).
+- First-payment mode only: billing type is exactly `One-time`, or empty. Anything else (Retainer, "One-time + retainer", a list, a number) is left to a person.
 - The contact id is well formed and matches the deal, the contact has a valid email, and it is not tagged `do-not-contact`.
-- There is no non-void invoice named "<deal name> - first payment" or "<deal name> - balance" for the contact yet (`skip_already_created`). Every page of the contact's invoices is read; an unexpected list shape is an error (502), never "no invoices".
+- There is no non-void invoice with the same name for the contact yet (`skip_already_created`). To bill a different amount, void the old invoice in GHL, change the field and run the workflow again.
+- Names are capped at 120 characters by shortening only the deal name, so the ` - first payment` / ` - refundable deposit` ending is always kept. Runs of whitespace in the deal name become one space. Every page of the contact's invoices is read; an unexpected list shape is an error (502), never "no invoices".
 
-The draft is dated today in Pacific time and due in 7 days. The reviewer can change both before sending.
+The draft is dated today in Pacific time. The reviewer can change the dates and amount before sending.
 
 ### Duplicate deliveries
 
@@ -31,29 +39,11 @@ Every other case is a logged skip (`outcome` in the JSON reply). If GHL fails or
 
 ## Deposit mode (`customData.mode = deposit`)
 
-"BD Funnel | Deposit trial" calls the same URL with custom data `opportunityId = {{opportunity.id}}` and `mode = deposit` (owner decision 2027-01-01: the deposit trial invoice goes out automatically). Any other `mode` value answers 400; no `mode` means the first-payment mode above.
+"BD Funnel | Deposit trial" calls the same URL with custom data `opportunityId = {{opportunity.id}}` and `mode = deposit`. Any other `mode` value answers 400; no `mode` means first-payment mode.
 
-- The deal must be in Client acquisition at **Deposit trial** (`skip_not_deposit_trial_stage`), Open, and the contact must carry `trial-deposit` (`skip_not_deposit_trial`), plus the same DNC, email and contact checks. Billing type and deal value are ignored.
-- Amount, in this order:
-  1. The deal's **Deposit amount** field (opportunity custom field `pjVYsJLLL3M13HElFbhS`), set per deal.
-  2. When that is empty: the GHL Custom Value **Default deposit amount** (Settings > Custom Values, key `default_deposit_amount`), which the owner sets, for example `1000`. It is read with `GET /locations/:id/customValues`, matched by name (case ignored) or key; only that one value is used.
-  3. When that custom value does not exist: `DEFAULT_DEPOSIT`, **$1,000**.
-- A deal field or custom value that is not a plain amount from $1 to $100,000 (`$` and commas allowed) means no invoice (`skip_bad_deposit_amount`). An unexpected custom values reply is an error (502).
-- Invoice "<deal name> - refundable deposit", one line "Refundable deposit - <deal name>", due the next day: the deposit holds the spot for 24 hours.
-- It is created as a draft, the duplicate check runs (same rules as above), and only the one kept copy is **emailed** (`POST /invoices/:id/send`, action `email`, from the Invoices sender). Outcome `sent`. If the send fails the step answers 502; a retry finds the unsent draft and sends it instead of creating another. A sent deposit is never sent again (`skip_already_created`).
-- Test mode unless `GHL_INVOICE_LIVE_MODE=true`, like the first-payment mode.
-
-## Conversion: balance only (first-payment mode)
-
-When a deposit trial converts and the deal reaches Send invoice, the draft is for what is left:
-
-- Credit = the sum **actually paid** (`amountPaid`) on the contact's invoices named "... - refundable deposit" with status `paid`. Any deal name counts, so renaming the deal does not lose the credit. Sent, draft, void and partly paid deposits count for nothing. The Deposit amount field is not used here.
-- No paid deposit: the full deal value, "<deal name> - first payment" (unchanged for non-trial deals).
-- Paid deposit: deal value minus the credit, named "<deal name> - balance", one line "<deal name> (balance after $X deposit paid)". Still a draft for review, never sent.
-- Less than $1 left (the deposit equals or exceeds the deal value): no invoice, outcome `skip_nothing_due`, and one open task on the contact, "Nothing due on conversion: <deal name>", assigned to the invoice sender, with the deal value and the deposits paid. A retry finds the open task and does not add another (`task: "exists"`).
-- The duplicate check runs first, so a retry after a balance draft answers `skip_already_created`.
-
-Known limits: a contact's deposit from an earlier deal also counts (one open deal per contact is the funnel rule). A deposit refunded in Stripe counts only while GHL still shows the invoice as `paid`.
+- The contact must also carry `trial-deposit` (`skip_not_deposit_trial`), plus the same DNC, email and contact checks. Billing type is ignored.
+- Invoice "<deal name> - refundable deposit", one line "Refundable deposit - <deal name>", due the next day (the deposit holds the spot for 24 hours). A **draft**, like first-payment mode (changed 2027-01-01; before, deposit invoices were emailed automatically).
+- The balance after a deposit is whatever the team enters as Payment amount; paid deposits are not subtracted.
 
 ## Requests
 
@@ -63,14 +53,14 @@ Known limits: a contact's deposit from an earlier deal also counts (one open dea
 
 ## Environment (Vercel, server-only)
 
-| Var                        |                                                                                                                                                                                                                               |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GHL_INVOICE_TOKEN`        | Its own GHL Private Integration ("AUTO_INVOICE_TOKEN"): invoices read/write, opportunities read, contacts read/write (the nothing-due task), custom values read (the default deposit). Not the website's `GHL_PRIVATE_TOKEN`. |
-| `AUTO_INVOICE_SECRET`      | 32 or more random characters. The same value goes in the GHL Custom Value `auto_invoice_secret`. Surrounding whitespace is trimmed.                                                                                           |
-| `AUTO_INVOICE_SECRET_NEXT` | Optional, for rotation with no downtime: set it, change the GHL Custom Value to it, move it to `AUTO_INVOICE_SECRET`, then remove it.                                                                                         |
-| `GHL_INVOICE_LIVE_MODE`    | Unset means Stripe test mode. Set it to `true` when going live, or real clients get drafts they can't pay.                                                                                                                    |
+| Var                        |                                                                                                                                                        |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GHL_INVOICE_TOKEN`        | Its own GHL Private Integration ("AUTO_INVOICE_TOKEN"): invoices read/write, opportunities read, contacts read. Not the website's `GHL_PRIVATE_TOKEN`. |
+| `AUTO_INVOICE_SECRET`      | 32 or more random characters. The same value goes in the GHL Custom Value `auto_invoice_secret`. Surrounding whitespace is trimmed.                    |
+| `AUTO_INVOICE_SECRET_NEXT` | Optional, for rotation with no downtime: set it, change the GHL Custom Value to it, move it to `AUTO_INVOICE_SECRET`, then remove it.                  |
+| `GHL_INVOICE_LIVE_MODE`    | Unset means Stripe test mode. Set it to `true` when going live, or real clients get drafts they can't pay.                                             |
 
-Location, pipeline, stage, Billing type field and sender user are fixed in code.
+Location, pipeline, stages, amount and Billing type fields, and sender user are fixed in code.
 
 ## Notes
 

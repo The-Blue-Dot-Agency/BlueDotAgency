@@ -4,19 +4,16 @@ import {afterEach, beforeEach, test} from 'node:test';
 import {bodySize, createHandler} from '../../api/auto-invoice.js';
 import {
   BILLING_TYPE_FIELD_ID,
-  DEFAULT_DEPOSIT,
   DEPOSIT_FIELD_ID,
   DEPOSIT_TRIAL_STAGE_ID,
   MAX_BODY,
+  PAYMENT_FIELD_ID,
   PIPELINE_ID,
   SEND_INVOICE_STAGE_ID,
   checkSecret,
   createDraftInvoice,
-  dealAmount,
-  depositAmount,
-  depositPaid,
-  defaultDepositFrom,
-  NOTHING_DUE_TITLE,
+  dealName,
+  enteredAmount,
   invoiceName,
   localDate,
   readOpportunityId,
@@ -38,23 +35,19 @@ const OPP = {
   pipelineId: PIPELINE_ID,
   pipelineStageId: SEND_INVOICE_STAGE_ID,
   status: 'open',
-  monetaryValue: 2500,
+  monetaryValue: 99999, // the deal value is never billed; the Payment amount field is
   contactId: 'conAAAAAAAAAA',
-  customFields: [{id: BILLING_TYPE_FIELD_ID, fieldValueString: 'One-time'}],
+  customFields: [
+    {id: BILLING_TYPE_FIELD_ID, fieldValueString: 'One-time'},
+    {id: PAYMENT_FIELD_ID, fieldValueNumber: 2500},
+  ],
 };
+const PAY = (value) => ({id: PAYMENT_FIELD_ID, fieldValueNumber: value});
+const withPayment = (value) => ({...OPP, customFields: [OPP.customFields[0], PAY(value)]});
 const CONTACT = {id: 'conAAAAAAAAAA', firstName: 'Test', lastName: 'Client', email: 't@example.com', tags: ['test']};
 
 // A tiny in-memory GHL. `invoices` is the shared store, so concurrent runs see each other's drafts.
-function stubGhl({
-  opp = OPP,
-  contact = CONTACT,
-  invoices = [],
-  failOn = null,
-  listShape = null,
-  delay = 0,
-  customValues = [{id: 'cvSECRET00001', name: 'Auto invoice secret', value: 'x'.repeat(40)}],
-  tasks = [],
-} = {}) {
+function stubGhl({opp = OPP, contact = CONTACT, invoices = [], failOn = null, listShape = null, delay = 0} = {}) {
   const calls = [];
   let next = 1;
   function invoiceRoute(pathname, searchParams, init, reply) {
@@ -97,17 +90,11 @@ function stubGhl({
     if (failOn === 'network') throw new TypeError('fetch failed');
     if (failOn && pathname.startsWith(failOn)) return reply({}, 500);
     if (pathname.startsWith('/opportunities/')) return reply({opportunity: opp});
-    if (pathname === `/locations/${GHL_LOCATION_ID}/customValues`) return reply({customValues});
-    if (pathname.endsWith('/tasks') && init.method === 'GET') return reply({tasks});
-    if (pathname.endsWith('/tasks') && init.method === 'POST') {
-      tasks.push({id: `task${tasks.length}`, ...JSON.parse(init.body)});
-      return reply({task: tasks.at(-1)}, 201);
-    }
     if (pathname.startsWith('/contacts/')) return reply({contact});
     if (pathname.startsWith('/invoices/')) return invoiceRoute(pathname, searchParams, init, reply);
     return reply({}, 404);
   };
-  return {fetchImpl, calls, invoices, tasks};
+  return {fetchImpl, calls, invoices};
 }
 
 const posts = (calls) => calls.filter((call) => call.pathname === '/invoices/text2pay');
@@ -180,7 +167,7 @@ test('body: GHL webhook payload or a strict direct call', () => {
   assert.equal(readOpportunityId({customData: {opportunityId: 'a b c d e f g'}}), null);
 });
 
-test('creates a DRAFT invoice for the deal value, in test mode, never sends', async () => {
+test('creates a DRAFT invoice for the Payment amount (not the deal value), in test mode, never sends', async () => {
   const stub = stubGhl();
   const result = await run(stub);
   assert.equal(result.outcome, 'created');
@@ -207,17 +194,20 @@ test('dates: Pacific calendar day, due in 7 days', async () => {
   assert.equal(post.body.dueDate, '2027-01-07');
 });
 
-test('amount: plain dollars only, $1 to $100,000, rounded to cents', () => {
-  assert.equal(dealAmount({monetaryValue: 2500}), 2500);
-  assert.equal(dealAmount({monetaryValue: '1999.99'}), 1999.99);
-  assert.equal(dealAmount({monetaryValue: '1e5'}), null);
-  assert.equal(dealAmount({monetaryValue: 10.005}), null);
-  assert.equal(dealAmount({monetaryValue: -5}), null);
-  assert.equal(dealAmount({monetaryValue: [5]}), null);
+test('amount: exactly what was entered, plain dollars only, $1 to $100,000, no default', () => {
+  assert.deepEqual(enteredAmount(withPayment(2500)), {amount: 2500});
+  assert.deepEqual(enteredAmount(withPayment('1999.99')), {amount: 1999.99});
+  assert.deepEqual(enteredAmount(withPayment('$2,000')), {amount: 2000});
+  for (const bad of ['1e5', 10.005, 1000.0000000001, 1e21, -5, 0, 0.5, 100001, [5], {v: 1}, 'abc']) {
+    assert.deepEqual(enteredAmount(withPayment(bad)), {skip: 'skip_bad_payment_amount'}, String(bad));
+  }
+  assert.deepEqual(enteredAmount({...OPP, customFields: []}), {skip: 'skip_no_payment_amount'});
+  assert.deepEqual(enteredAmount(withPayment('')), {skip: 'skip_no_payment_amount'});
+  assert.deepEqual(enteredAmount(withPayment(null)), {skip: 'skip_no_payment_amount'});
 });
 
 test('handler: the amount comes from GHL, not the webhook body', async () => {
-  const stub = stubGhl({opp: {...OPP, monetaryValue: 1}});
+  const stub = stubGhl({opp: withPayment(1)});
   const handler = createHandler({create: (id, config) => createDraftInvoice(id, config, stub.fetchImpl), env: ENV});
   const res = fakeRes();
   const body = {opportunity_value: 99999, monetaryValue: 99999, customData: {opportunityId: OPP_ID}};
@@ -226,14 +216,16 @@ test('handler: the amount comes from GHL, not the webhook body', async () => {
   assert.equal(posts(stub.calls)[0].body.items[0].amount, 1);
 });
 
-const RETAINER = (value) => ({customFields: [{id: BILLING_TYPE_FIELD_ID, ...value}]});
+const RETAINER = (value) => ({customFields: [{id: BILLING_TYPE_FIELD_ID, ...value}, PAY(2500)]});
 for (const [label, patch, outcome] of [
   ['wrong stage', {pipelineStageId: 'other'}, 'skip_not_send_invoice_stage'],
   ['wrong pipeline', {pipelineId: 'other'}, 'skip_not_send_invoice_stage'],
   ['not open', {status: 'won'}, 'skip_not_open'],
-  ['no amount', {monetaryValue: 0}, 'skip_no_amount'],
-  ['under $1', {monetaryValue: 0.5}, 'skip_no_amount'],
-  ['amount too high', {monetaryValue: 250000}, 'skip_amount_too_high'],
+  ['no Payment amount', {customFields: [OPP.customFields[0]]}, 'skip_no_payment_amount'],
+  ['Payment amount $0', {customFields: [OPP.customFields[0], PAY(0)]}, 'skip_bad_payment_amount'],
+  ['Payment amount under $1', {customFields: [OPP.customFields[0], PAY(0.5)]}, 'skip_bad_payment_amount'],
+  ['Payment amount too high', {customFields: [OPP.customFields[0], PAY(250000)]}, 'skip_bad_payment_amount'],
+  ['only a deal value', {customFields: [OPP.customFields[0]], monetaryValue: 2500}, 'skip_no_payment_amount'],
   ['retainer', RETAINER({fieldValueString: 'Retainer'}), 'skip_retainer_needs_person'],
   ['one-time + retainer', RETAINER({fieldValueString: 'One-time + retainer'}), 'skip_retainer_needs_person'],
   ['billing type as a list', RETAINER({fieldValueArray: ['Retainer']}), 'skip_retainer_needs_person'],
@@ -252,7 +244,7 @@ for (const [label, patch, outcome] of [
 }
 
 test('an empty billing type counts as One-time', async () => {
-  for (const patch of [{customFields: []}, RETAINER({fieldValueString: ''})]) {
+  for (const patch of [{customFields: [PAY(2500)]}, RETAINER({fieldValueString: ''})]) {
     assert.equal((await run(stubGhl({opp: {...OPP, ...patch}}))).outcome, 'created');
   }
 });
@@ -396,8 +388,10 @@ test('handler: a GHL failure answers 502; logs hold ids, never contact details',
   }
 });
 
-// Deposit mode (Deposit trial task 1): the Deposit trial workflow sends mode "deposit".
-const DEP_OPP = {...OPP, pipelineStageId: DEPOSIT_TRIAL_STAGE_ID, monetaryValue: 2, customFields: []};
+// Deposit mode: the Deposit trial workflow sends mode "deposit".
+const DEP = (value) => ({id: DEPOSIT_FIELD_ID, fieldValueNumber: value});
+const DEP_OPP = {...OPP, pipelineStageId: DEPOSIT_TRIAL_STAGE_ID, monetaryValue: 2, customFields: [DEP(1000)]};
+const withDeposit = (value) => ({...DEP_OPP, customFields: [DEP(value)]});
 const DEP_CONTACT = {...CONTACT, tags: ['test', 'trial-active', 'trial-deposit']};
 const runDeposit = (stub, now) => createDraftInvoice(OPP_ID, CONFIG, stub.fetchImpl, now, 'deposit');
 const sends = (calls) => calls.filter((call) => call.pathname.endsWith('/send'));
@@ -418,12 +412,11 @@ test('body: mode is "first" by default, "deposit" when asked, anything else is r
   assert.equal(readRequest({customData: {mode: 'deposit'}}), null);
 });
 
-test('deposit: default amount, "- refundable deposit" name, due next day, created as draft then emailed once', async () => {
+test('deposit: the Deposit amount entered, "- refundable deposit", due next day, a DRAFT that is never sent', async () => {
   const stub = stubGhl({opp: DEP_OPP, contact: DEP_CONTACT});
   const result = await runDeposit(stub);
-  assert.equal(result.outcome, 'sent');
-  assert.equal(result.amount, DEFAULT_DEPOSIT);
-  assert.equal(DEFAULT_DEPOSIT, 1000);
+  assert.equal(result.outcome, 'created');
+  assert.equal(result.amount, 1000);
   const [post] = posts(stub.calls);
   assert.equal(post.body.action, 'draft');
   assert.equal(post.body.name, 'Acme Build - refundable deposit');
@@ -432,41 +425,80 @@ test('deposit: default amount, "- refundable deposit" name, due next day, create
   assert.equal(post.body.items[0].name, 'Refundable deposit - Acme Build');
   assert.equal(post.body.liveMode, false);
   assert.equal(post.body.dueDate, localDate(new Date(), 1), 'the deposit holds the spot for 24 hours');
-  const [send] = sends(stub.calls);
-  assert.equal(send.pathname, `/invoices/${result.invoiceId}/send`);
-  assert.equal(send.body.action, 'email');
-  assert.equal(send.body.liveMode, false);
-  assert.equal(send.body.altId, GHL_LOCATION_ID);
-  assert.equal(stub.invoices[0].status, 'sent');
+  assert.equal(sends(stub.calls).length, 0, 'the team sends it from GHL');
+  assert.equal(stub.invoices[0].status, 'draft');
+});
+
+test('deposit: no default; blank or invalid Deposit amount means no invoice', async () => {
+  assert.deepEqual(enteredAmount({...DEP_OPP, customFields: []}, 'deposit'), {skip: 'skip_no_deposit_amount'});
+  assert.deepEqual(enteredAmount(withDeposit(''), 'deposit'), {skip: 'skip_no_deposit_amount'});
+  assert.deepEqual(enteredAmount(withDeposit('750.50'), 'deposit'), {amount: 750.5});
+  assert.deepEqual(enteredAmount(withDeposit(2), 'deposit'), {amount: 2});
+  for (const bad of [0, -5, 100001, 'abc', [500], {v: 1}, 1000.0000000001]) {
+    assert.deepEqual(enteredAmount(withDeposit(bad), 'deposit'), {skip: 'skip_bad_deposit_amount'}, String(bad));
+  }
+  const blank = stubGhl({opp: {...DEP_OPP, customFields: []}, contact: DEP_CONTACT});
+  assert.equal((await runDeposit(blank)).outcome, 'skip_no_deposit_amount');
+  assert.equal(posts(blank.calls).length, 0);
+  const bad = stubGhl({opp: withDeposit('abc'), contact: DEP_CONTACT});
+  assert.equal((await runDeposit(bad)).outcome, 'skip_bad_deposit_amount');
+  assert.equal(posts(bad.calls).length, 0);
+  // The Payment amount is not used for a deposit.
+  const payOnly = stubGhl({opp: {...DEP_OPP, customFields: [PAY(2500)]}, contact: DEP_CONTACT});
+  assert.equal((await runDeposit(payOnly)).outcome, 'skip_no_deposit_amount');
+});
+
+test('payment: the Payment amount entered, whatever deposits were paid (no math)', async () => {
+  const invoices = [{_id: 'invDEP0000001', name: invoiceName(OPP, 'deposit'), status: 'paid', amountPaid: 1, total: 1}];
+  const stub = stubGhl({opp: withPayment(1), invoices});
+  const result = await run(stub);
+  assert.equal(result.outcome, 'created');
+  assert.equal(result.amount, 1);
+  const [post] = posts(stub.calls);
+  assert.equal(post.body.name, 'Acme Build - first payment');
+  assert.equal(post.body.items[0].name, 'Acme Build');
+  assert.equal(post.body.items[0].amount, 1);
+  assert.equal(post.body.dueDate, localDate(new Date(), 7));
+  assert.equal(sends(stub.calls).length, 0);
+  // The Deposit amount is not used for a payment.
+  const depOnly = stubGhl({opp: {...OPP, customFields: [OPP.customFields[0], DEP(500)]}});
+  assert.equal((await run(depOnly)).outcome, 'skip_no_payment_amount');
 });
 
 test('deposit: ignores billing type, so a retainer deal still gets its deposit', async () => {
-  const opp = {...DEP_OPP, customFields: [{id: BILLING_TYPE_FIELD_ID, fieldValueString: 'Retainer'}]};
-  assert.equal((await runDeposit(stubGhl({opp, contact: DEP_CONTACT}))).outcome, 'sent');
+  const opp = {...DEP_OPP, customFields: [{id: BILLING_TYPE_FIELD_ID, fieldValueString: 'Retainer'}, DEP(1000)]};
+  assert.equal((await runDeposit(stubGhl({opp, contact: DEP_CONTACT}))).outcome, 'created');
 });
 
 test('deposit: wrong stage, missing trial-deposit tag, do-not-contact and bad email all skip', async () => {
-  assert.equal((await runDeposit(stubGhl({contact: DEP_CONTACT}))).outcome, 'skip_not_deposit_trial_stage');
+  assert.equal(
+    (await runDeposit(stubGhl({opp: {...OPP, customFields: [DEP(1000)]}, contact: DEP_CONTACT}))).outcome,
+    'skip_not_deposit_trial_stage',
+  );
   assert.equal((await runDeposit(stubGhl({opp: DEP_OPP}))).outcome, 'skip_not_deposit_trial');
   const dnc = {...DEP_CONTACT, tags: [...DEP_CONTACT.tags, 'do-not-contact']};
   assert.equal((await runDeposit(stubGhl({opp: DEP_OPP, contact: dnc}))).outcome, 'skip_do_not_contact');
   const noEmail = {...DEP_CONTACT, email: 'nope'};
   assert.equal((await runDeposit(stubGhl({opp: DEP_OPP, contact: noEmail}))).outcome, 'skip_no_email');
   // "first" mode at the Deposit trial stage stays a skip.
-  assert.equal((await run(stubGhl({opp: DEP_OPP, contact: DEP_CONTACT}))).outcome, 'skip_not_send_invoice_stage');
+  const both = {...DEP_OPP, customFields: [DEP(1000), PAY(2500)]};
+  assert.equal((await run(stubGhl({opp: both, contact: DEP_CONTACT}))).outcome, 'skip_not_send_invoice_stage');
 });
 
-test('deposit: a repeated webhook sends nothing new; a first-payment invoice does not block it', async () => {
+test('deposit: a repeated run makes nothing new; a first-payment invoice does not block it; void does not block', async () => {
   const invoices = [{_id: 'invOLD0000001', name: 'Acme Build - first payment', status: 'sent'}];
   const stub = stubGhl({opp: DEP_OPP, contact: DEP_CONTACT, invoices});
-  assert.equal((await runDeposit(stub)).outcome, 'sent');
+  assert.equal((await runDeposit(stub)).outcome, 'created');
   const again = await runDeposit(stub);
   assert.equal(again.outcome, 'skip_already_created');
   assert.equal(posts(stub.calls).length, 1);
-  assert.equal(sends(stub.calls).length, 1);
+  // To bill a different amount: void the draft, change the field, run again.
+  stub.invoices.find((invoice) => invoice.name.endsWith('refundable deposit')).status = 'void';
+  assert.equal((await runDeposit(stub)).outcome, 'created');
+  assert.equal(sends(stub.calls).length, 0);
 });
 
-test('deposit: a cross-instance race that loses the duplicate check sends nothing', async () => {
+test('deposit: a cross-instance race keeps one draft', async () => {
   const name = invoiceName(DEP_OPP, 'deposit');
   const stub = stubGhl({opp: DEP_OPP, contact: DEP_CONTACT});
   const realFetch = stub.fetchImpl;
@@ -475,7 +507,6 @@ test('deposit: a cross-instance race that loses the duplicate check sends nothin
     const {pathname} = new URL(url);
     if (pathname === '/invoices/' && init.method === 'GET' && listed++ === 0) {
       const response = await realFetch(url, init);
-      // The other instance's older draft; that instance sends it.
       stub.invoices.push({_id: 'other00001', name, status: 'draft', createdAt: '2000-01-01T00:00:00Z'});
       return response;
     }
@@ -483,39 +514,31 @@ test('deposit: a cross-instance race that loses the duplicate check sends nothin
   };
   const result = await createDraftInvoice(OPP_ID, CONFIG, racing, undefined, 'deposit');
   assert.equal(result.outcome, 'skip_duplicate_removed');
-  assert.equal(sends(stub.calls).length, 0, 'the losing instance emails nothing');
   assert.deepEqual(
     stub.invoices.map((invoice) => invoice._id),
     ['other00001'],
   );
 });
 
-test('deposit: a failed send throws with the step; the retry sends the same draft', async () => {
-  const invoices = [];
-  const failing = stubGhl({opp: DEP_OPP, contact: DEP_CONTACT, invoices, failOn: '/invoices/inv'});
-  await assert.rejects(runDeposit(failing), (error) => error.step === 'POST /invoices/:id/send');
-  assert.equal(invoices.length, 1);
-  assert.equal(invoices[0].status, 'draft');
-  const retry = stubGhl({opp: DEP_OPP, contact: DEP_CONTACT, invoices});
-  const result = await runDeposit(retry);
-  assert.equal(result.outcome, 'sent');
-  assert.equal(result.invoiceId, invoices[0]._id);
-  assert.equal(posts(retry.calls).length, 0, 'no second invoice');
-  assert.equal(invoices[0].status, 'sent');
-});
-
-test('first payment: an existing draft is never sent on retry', async () => {
-  const invoices = [{_id: 'invOLD0000001', name: invoiceName(OPP), status: 'draft'}];
-  const stub = stubGhl({invoices});
-  assert.equal((await run(stub)).outcome, 'skip_already_created');
-  assert.equal(sends(stub.calls).length, 0);
+test('names: a long or messy deal name never loses the " - refundable deposit" / " - first payment" ending', () => {
+  const long = {name: `${'Very long deal name '.repeat(10)}end`};
+  for (const mode of ['first', 'deposit']) {
+    const name = invoiceName(long, mode);
+    assert.ok(name.length <= 120, `${mode}: ${name.length}`);
+    assert.ok(name.endsWith(mode === 'deposit' ? ' - refundable deposit' : ' - first payment'), name);
+  }
+  assert.notEqual(invoiceName(long, 'first'), invoiceName(long, 'deposit'));
+  assert.equal(dealName({name: '  Acme\n\tBuild  '}), 'Acme Build');
+  assert.equal(dealName({}), 'Custom Build');
+  assert.equal(dealName({name: 42}), 'Custom Build');
+  assert.equal(invoiceName({name: 'Acme Build'}, 'deposit'), 'Acme Build - refundable deposit');
 });
 
 test('handler: passes the mode through and logs it', async () => {
   const seen = [];
   const create = async (id, config, fetchImpl, now, mode) => {
     seen.push(mode);
-    return {outcome: 'sent'};
+    return {outcome: 'created'};
   };
   const handler = createHandler({create, env: ENV});
   const res = fakeRes();
@@ -540,212 +563,4 @@ test('handler: passes the mode through and logs it', async () => {
     bad,
   );
   assert.equal(bad.statusCode, 400);
-});
-
-test('deposit amount: the deal field when set, $1,000 when empty, no invoice when invalid', async () => {
-  const withDeposit = (value) => ({...DEP_OPP, customFields: [{id: DEPOSIT_FIELD_ID, fieldValueNumber: value}]});
-  assert.equal(depositAmount(DEP_OPP), 1000);
-  assert.equal(depositAmount(withDeposit(1500)), 1500);
-  assert.equal(depositAmount(withDeposit('750.50')), 750.5);
-  assert.equal(depositAmount(withDeposit('$2,000')), 2000);
-  assert.equal(depositAmount(withDeposit('')), 1000);
-  for (const bad of [0, -5, 100001, 'abc', [500], {v: 1}])
-    assert.equal(depositAmount(withDeposit(bad)), null, String(bad));
-
-  const stub = stubGhl({opp: withDeposit(1500), contact: DEP_CONTACT});
-  const result = await runDeposit(stub);
-  assert.equal(result.outcome, 'sent');
-  assert.equal(posts(stub.calls)[0].body.items[0].amount, 1500);
-
-  const bad = stubGhl({opp: withDeposit('abc'), contact: DEP_CONTACT});
-  assert.equal((await runDeposit(bad)).outcome, 'skip_bad_deposit_amount');
-  assert.equal(posts(bad.calls).length, 0);
-});
-
-const paidDeposit = (amountPaid, extra = {}) => ({
-  _id: `invDEP${String(amountPaid).replace('.', '').padStart(7, '0')}`,
-  name: invoiceName(OPP, 'deposit'),
-  status: 'paid',
-  amountPaid,
-  createdAt: '2027-01-01T00:00:00Z',
-  ...extra,
-});
-const taskPosts = (calls) => calls.filter((call) => call.pathname.endsWith('/tasks') && call.method === 'POST');
-
-test('conversion, no deposit: full deal value, "- first payment", no task', async () => {
-  const stub = stubGhl();
-  const result = await run(stub);
-  assert.equal(result.outcome, 'created');
-  assert.equal(result.amount, 2500);
-  assert.equal(result.credit, 0);
-  const [post] = posts(stub.calls);
-  assert.equal(post.body.name, 'Acme Build - first payment');
-  assert.equal(post.body.items[0].name, 'Acme Build');
-  assert.equal(post.body.items[0].amount, 2500);
-  assert.equal(taskPosts(stub.calls).length, 0);
-  assert.equal(
-    stub.calls.some((call) => call.pathname.includes('customValues')),
-    false,
-    'first-payment mode never reads custom values',
-  );
-});
-
-test('conversion, deposit paid: deal value minus the amount actually paid, "- balance", still a draft', async () => {
-  const invoices = [paidDeposit(1000, {total: 1200})];
-  assert.equal(depositPaid(invoices), 1000, 'amountPaid, not the invoice total');
-  const stub = stubGhl({invoices});
-  const result = await run(stub);
-  assert.equal(result.outcome, 'created');
-  assert.equal(result.amount, 1500);
-  assert.equal(result.credit, 1000);
-  const [post] = posts(stub.calls);
-  assert.equal(post.body.name, 'Acme Build - balance');
-  assert.equal(post.body.name, invoiceName(OPP, 'balance'));
-  assert.equal(post.body.items[0].amount, 1500);
-  assert.equal(post.body.items[0].name, 'Acme Build (balance after $1,000 deposit paid)');
-  assert.equal(post.body.action, 'draft');
-  assert.equal(post.body.dueDate, localDate(new Date(), 7));
-  assert.equal(sends(stub.calls).length, 0, 'the balance is still a draft for review');
-  // The retry finds the balance draft.
-  assert.equal((await run(stub)).outcome, 'skip_already_created');
-  assert.equal(posts(stub.calls).length, 1);
-});
-
-test('conversion, deposit paid: the $2 deal with a $1 deposit gives a $1 balance', async () => {
-  const opp = {...OPP, monetaryValue: 2};
-  const invoices = [{...paidDeposit(1), name: invoiceName(opp, 'deposit')}];
-  const stub = stubGhl({opp, invoices});
-  const result = await run(stub);
-  assert.equal(result.amount, 1);
-  assert.equal(posts(stub.calls)[0].body.name, 'Acme Build - balance');
-});
-
-test('conversion: every paid deposit of the contact counts, whatever the deal is called now', async () => {
-  const invoices = [
-    paidDeposit(500),
-    {...paidDeposit(300), _id: 'invDEPRENAMED', name: 'Old Deal Name - refundable deposit'},
-  ];
-  assert.equal(depositPaid(invoices), 800);
-  const result = await run(stubGhl({invoices}));
-  assert.equal(result.amount, 1700);
-  assert.equal(result.credit, 800);
-});
-
-test('conversion, deposit unpaid: sent, draft, void or partly paid deposits are not taken off', async () => {
-  const invoices = [
-    paidDeposit(1000, {_id: 'invDEPSENT001', status: 'sent', amountPaid: 0, total: 1000}),
-    paidDeposit(1000, {_id: 'invDEPDRAFT01', status: 'draft', amountPaid: 0}),
-    paidDeposit(1000, {_id: 'invDEPVOID001', status: 'void'}),
-    paidDeposit(400, {_id: 'invDEPPART001', status: 'partially_paid'}),
-    {_id: 'invOTHER00001', name: 'Acme Build - something else', status: 'paid', amountPaid: 700},
-  ];
-  assert.equal(depositPaid(invoices), 0);
-  const stub = stubGhl({invoices});
-  const result = await run(stub);
-  assert.equal(result.outcome, 'created');
-  assert.equal(result.amount, 2500);
-  assert.equal(posts(stub.calls)[0].body.name, 'Acme Build - first payment');
-});
-
-for (const [label, paid] of [
-  ['equal to', 2500],
-  ['more than', 3000],
-  ['within a dollar of', 2499.5],
-]) {
-  test(`conversion, deposit ${label} the deal value: no invoice, skip_nothing_due and one task`, async () => {
-    const stub = stubGhl({invoices: [paidDeposit(paid)]});
-    const result = await run(stub, new Date('2027-01-02T18:00:00Z'));
-    assert.equal(result.outcome, 'skip_nothing_due');
-    assert.equal(result.credit, paid);
-    assert.equal(result.task, 'created');
-    assert.equal(posts(stub.calls).length, 0);
-    const [task] = taskPosts(stub.calls);
-    assert.equal(task.pathname, `/contacts/${CONTACT.id}/tasks`);
-    assert.equal(task.body.title, NOTHING_DUE_TITLE('Acme Build'));
-    assert.equal(task.body.completed, false);
-    assert.equal(task.body.dueDate, '2027-01-02T18:00:00.000Z');
-    assert.match(task.body.body, /Deal value \$2,500; paid refundable deposits \$/);
-    // A retry neither invoices nor adds a second open task.
-    const again = await run(stub);
-    assert.equal(again.outcome, 'skip_nothing_due');
-    assert.equal(again.task, 'exists');
-    assert.equal(taskPosts(stub.calls).length, 1);
-  });
-}
-
-test('conversion: an existing first-payment or balance invoice still answers skip_already_created', async () => {
-  for (const name of [invoiceName(OPP), invoiceName(OPP, 'balance')]) {
-    const stub = stubGhl({invoices: [paidDeposit(2500), {_id: 'invOLD0000001', name, status: 'sent'}]});
-    assert.equal((await run(stub)).outcome, 'skip_already_created', name);
-    assert.equal(taskPosts(stub.calls).length, 0);
-  }
-});
-
-test('conversion: a GHL failure on the task step throws with the step (502)', async () => {
-  const stub = stubGhl({invoices: [paidDeposit(2500)], failOn: `/contacts/${CONTACT.id}/tasks`});
-  await assert.rejects(run(stub), (error) => error.step === 'GET /contacts/:id/tasks');
-});
-
-test('default deposit: the "Default deposit amount" custom value when the deal field is empty', async () => {
-  assert.equal(defaultDepositFrom([]), DEFAULT_DEPOSIT, 'no custom value: $1,000');
-  assert.equal(defaultDepositFrom([{name: 'Default deposit amount', value: '750'}]), 750);
-  assert.equal(defaultDepositFrom([{name: ' default DEPOSIT amount ', value: '$1,250.50'}]), 1250.5);
-  assert.equal(
-    defaultDepositFrom([{name: 'Renamed', fieldKey: '{{ custom_values.default_deposit_amount }}', value: '900'}]),
-    900,
-  );
-  for (const bad of ['', 'abc', '0', '100001', null]) {
-    assert.equal(defaultDepositFrom([{name: 'Default deposit amount', value: bad}]), null, String(bad));
-  }
-
-  const customValues = [
-    {id: 'cvSECRET00001', name: 'Auto invoice secret', value: 'x'.repeat(40)},
-    {id: 'cvDEPOSIT0001', name: 'Default deposit amount', value: '750'},
-  ];
-  const stub = stubGhl({opp: DEP_OPP, contact: DEP_CONTACT, customValues});
-  const result = await runDeposit(stub);
-  assert.equal(result.outcome, 'sent');
-  assert.equal(posts(stub.calls)[0].body.items[0].amount, 750);
-  assert.equal(posts(stub.calls)[0].body.name, 'Acme Build - refundable deposit');
-
-  // The deal field wins, and then the custom values are not read at all.
-  const withField = {...DEP_OPP, customFields: [{id: DEPOSIT_FIELD_ID, fieldValueNumber: 2}]};
-  const fieldStub = stubGhl({opp: withField, contact: DEP_CONTACT, customValues});
-  assert.equal((await runDeposit(fieldStub)).outcome, 'sent');
-  assert.equal(posts(fieldStub.calls)[0].body.items[0].amount, 2);
-  assert.equal(
-    fieldStub.calls.some((call) => call.pathname.includes('customValues')),
-    false,
-  );
-
-  // A bad default means no invoice; an odd custom values reply fails closed.
-  const badStub = stubGhl({
-    opp: DEP_OPP,
-    contact: DEP_CONTACT,
-    customValues: [{name: 'Default deposit amount', value: 'lots'}],
-  });
-  assert.equal((await runDeposit(badStub)).outcome, 'skip_bad_deposit_amount');
-  assert.equal(posts(badStub.calls).length, 0);
-  const oddStub = stubGhl({opp: DEP_OPP, contact: DEP_CONTACT, customValues: 'nope'});
-  await assert.rejects(runDeposit(oddStub), (error) => error.step === 'GET /locations/:id/customValues shape');
-});
-
-test('handler: the custom values (and the secret in them) never reach the reply or the logs', async () => {
-  const stub = stubGhl({opp: DEP_OPP, contact: DEP_CONTACT});
-  const handler = createHandler({
-    create: (id, config, _f, now, mode) => createDraftInvoice(id, config, stub.fetchImpl, now, mode),
-    env: ENV,
-  });
-  const res = fakeRes();
-  await handler(
-    {
-      method: 'POST',
-      headers: {authorization: `Bearer ${SECRET}`},
-      body: {customData: {opportunityId: OPP_ID, mode: 'deposit'}},
-    },
-    res,
-  );
-  assert.equal(res.statusCode, 200);
-  assert.equal(JSON.stringify(res.body).includes('x'.repeat(40)), false);
-  assert.equal(logs.join('\n').includes('x'.repeat(40)), false);
 });

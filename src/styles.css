@@ -267,8 +267,9 @@ summary:focus-visible {
   .bd-burger {
     display: grid;
     gap: 6px;
-    width: 32px;
-    padding: 6px 2px;
+    width: 44px;
+    height: 44px;
+    padding: 12px 8px;
     border: 0;
     background: none;
     cursor: pointer;
@@ -297,6 +298,9 @@ summary:focus-visible {
     pointer-events: auto;
   }
   .bd-mobile-menu a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
     padding: 10px 0;
     border-bottom: 1px solid var(--line);
     font-size: 22px;
@@ -444,6 +448,20 @@ summary:focus-visible {
     margin-top: 56px;
     padding-bottom: 36px;
   }
+  .bd-footer-cols {
+    font-size: 16px;
+  }
+  .bd-footer-cols a,
+  .bd-footer-legal a,
+  .bd-footer-brand {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .privacy-control {
+    min-height: 44px;
+    min-width: 44px;
+  }
 }
 
 /* Legal pages */
@@ -552,7 +570,7 @@ summary:focus-visible {
   border-radius: 50px;
   background: rgba(17, 17, 17, 0.9);
   color: #bbb;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .privacy-control:hover {

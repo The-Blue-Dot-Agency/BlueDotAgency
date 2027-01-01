@@ -477,6 +477,9 @@ export function WorkRing() {
           </button>
         ))}
       </div>
+      <p className="bd-faq-contact wr-real-estate">
+        Real estate 3D homes: <a href="/3d">See the 3D work</a>
+      </p>
       <ul className="wr-names" aria-label={category === 'All' ? 'Projects' : `Projects in ${category}`}>
         {category !== 'All' &&
           projects

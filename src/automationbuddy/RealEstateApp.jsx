@@ -251,6 +251,14 @@ export default function RealEstateApp() {
             />
           )}
 
+          {step === 0 && (
+            <p className="ab-fine ab-legal">
+              <a href="/privacy-policy">Privacy Policy</a>
+              {' · '}
+              <a href="/terms-and-conditions">Terms</a>
+            </p>
+          )}
+
           <div className="ab-nav">
             {step > 0 && step < MAP_STEP && (
               <button type="button" className="ab-back" onClick={() => setStep((s) => s - 1)} disabled={sending}>

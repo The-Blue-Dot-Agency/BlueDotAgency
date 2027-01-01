@@ -1,15 +1,15 @@
 // Auto-invoice core, used by /api/auto-invoice.
 //
-// The team starts it by hand: they enter the amount on the deal, then run the
-// GHL workflow (owner decisions 2027-01-01). It only ever creates a DRAFT
-// invoice for exactly the amount entered; a person reviews the draft and sends
-// it from GHL. No amount is worked out here and there is no default.
+// The team starts it by hand: they enter the amount on the deal, then move the
+// deal to the stage, which runs the GHL workflow (owner decisions 2027-01-01). It
+// creates the invoice for exactly the amount entered and emails it to the client.
+// No amount is worked out here and there is no default.
 //
 // Two modes, chosen by customData.mode in the GHL Webhook step:
 //
-// - "first" (default): the deal is at Send invoice. The draft is
+// - "first" (default): the deal is at Send invoice. The invoice is
 //   "<deal> - first payment" for the deal's "Payment amount" field.
-// - "deposit": the deal is at Deposit trial. The draft is
+// - "deposit": the deal is at Deposit trial. The invoice is
 //   "<deal> - refundable deposit" for the deal's "Deposit amount" field.
 //
 // A blank amount field means no invoice (skip_no_payment_amount /
@@ -19,7 +19,7 @@
 // The webhook body is only a hint. The deal and contact are re-read from the
 // GHL API with a separate token (GHL_INVOICE_TOKEN: invoices read/write,
 // opportunities and contacts read-only), not the website's contacts token.
-// Every check fails closed: an unexpected shape from GHL means no draft.
+// Every check fails closed: an unexpected shape from GHL means no invoice.
 
 import {timingSafeEqual} from 'node:crypto';
 import {GHL_API, GHL_LOCATION_ID, GHL_VERSION} from './ghl.js';
@@ -280,7 +280,7 @@ const oldestFirst = (a, b) =>
 // Requests in flight on this instance, so a burst of retries runs once here.
 const inFlight = new Map();
 
-// Returns {outcome, ...}. Every outcome except "created" is a deliberate skip.
+// Returns {outcome, ...}. Every outcome except "sent" is a deliberate skip.
 export function createDraftInvoice(opportunityId, config, fetchImpl = fetch, now = new Date(), mode = 'first') {
   const key = `${mode}:${opportunityId}`;
   if (inFlight.has(key)) return inFlight.get(key).then(() => ({outcome: 'skip_in_progress'}));
@@ -347,14 +347,20 @@ async function draft(opportunityId, {token, liveMode}, fetchImpl, now, mode) {
   if (personSkip) return {outcome: personSkip};
 
   // One non-void invoice per deal name per contact, so a repeated run does nothing.
+  // A draft left unsent by a failed send (the step answered 502) is sent on retry.
   // To bill a different amount, void the old invoice in GHL and run it again.
   const name = invoiceName(opportunity, mode);
   const {amount} = enteredAmount(opportunity, mode);
   const invoices = await listInvoices(call, contact.id);
   const names = invoiceNames(opportunity, mode);
   const [existing] = invoices.filter(sameDeal(names)).sort(oldestFirst);
+  if (existing && existing.status === 'draft') {
+    await sendInvoice(call, existing._id, liveMode);
+    return {outcome: 'sent', invoiceId: existing._id, liveMode};
+  }
   if (existing) return {outcome: 'skip_already_created', invoiceId: existing._id};
 
+  // Created as a draft first so the duplicate check can run; only the one kept copy is sent.
   const created = await call(
     'POST',
     '/invoices/text2pay',
@@ -363,5 +369,19 @@ async function draft(opportunityId, {token, liveMode}, fetchImpl, now, mode) {
   const invoiceId = created?.invoice?._id;
   const keep = await keepOldest(call, contact.id, names);
   if (keep && keep._id !== invoiceId) return {outcome: 'skip_duplicate_removed', invoiceId: keep._id};
-  return {outcome: 'created', invoiceId, amount, liveMode};
+
+  await sendInvoice(call, invoiceId, liveMode);
+  return {outcome: 'sent', invoiceId, amount, liveMode};
+}
+
+// Email the invoice to the contact. GHL sends it from the Invoices sender (billing@).
+async function sendInvoice(call, invoiceId, liveMode) {
+  if (!ID.test(String(invoiceId))) throw Object.assign(new Error('no invoice id'), {step: 'invoice id shape'});
+  await call('POST', `/invoices/${invoiceId}/send`, {
+    altId: GHL_LOCATION_ID,
+    altType: 'location',
+    userId: INVOICE_USER_ID,
+    action: 'email',
+    liveMode,
+  });
 }

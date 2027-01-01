@@ -1,6 +1,6 @@
 # Auto-invoice relay (`/api/auto-invoice`)
 
-The team starts it by hand (owner decisions 2027-01-01): enter the amount on the deal, then run the GHL workflow. The function creates a **draft** GHL invoice for **exactly the amount entered**. It never sends an invoice: a person opens Payments > Invoices, checks it, and sends it. No amount is worked out here (deposits are not subtracted) and there is **no default amount** anywhere. The agreement is a separate, signature-only document.
+The team starts it by hand (owner decisions 2027-01-01): enter the amount on the deal, then move the deal to the stage, which runs the GHL workflow. The function creates the GHL invoice for **exactly the amount entered** and **emails it to the client** (from the Invoices sender, billing@). No amount is worked out here (deposits are not subtracted) and there is **no default amount** anywhere. The agreement is a separate, signature-only document.
 
 | Mode              | Deal stage (Client acquisition) | Amount field (opportunity)                  | Invoice name                  | Due      |
 | ----------------- | ------------------------------- | ------------------------------------------- | ----------------------------- | -------- |
@@ -19,7 +19,7 @@ A GHL **Webhook** action (not the browser), so there is no Origin check and no B
 
 ## What it checks (`api/_lib/auto-invoice.js`)
 
-The body is only a hint. The deal and the contact are re-read from GHL, and a draft is made only if all of these hold. Every check fails closed: a missing or oddly shaped value from GHL means no draft.
+The body is only a hint. The deal and the contact are re-read from GHL, and an invoice is made only if all of these hold. Every check fails closed: a missing or oddly shaped value from GHL means no invoice.
 
 - The deal id matches, and the deal is in the Blue Dot Live location (`locationId` must be present), in the Client acquisition pipeline at the mode's stage, with status Open.
 - The mode's amount field is filled in and valid (table above).
@@ -28,7 +28,7 @@ The body is only a hint. The deal and the contact are re-read from GHL, and a dr
 - There is no non-void invoice with the same name for the contact yet (`skip_already_created`). To bill a different amount, void the old invoice in GHL, change the field and run the workflow again.
 - Names are capped at 120 characters by shortening only the deal name, so the ` - first payment` / ` - refundable deposit` ending is always kept. Runs of whitespace in the deal name become one space. Every page of the contact's invoices is read; an unexpected list shape is an error (502), never "no invoices".
 
-The draft is dated today in Pacific time. The reviewer can change the dates and amount before sending.
+The invoice is dated today in Pacific time. It is created as a draft, the duplicate check runs again (below), and only the one kept copy is emailed (`POST /invoices/:id/send`, action `email`). Outcome `sent`. If the send fails, the step answers 502; a retry finds the unsent draft and sends it instead of making another. A sent invoice is never sent again (`skip_already_created`).
 
 ### Duplicate deliveries
 
@@ -42,7 +42,7 @@ Every other case is a logged skip (`outcome` in the JSON reply). If GHL fails or
 "BD Funnel | Deposit trial" calls the same URL with custom data `opportunityId = {{opportunity.id}}` and `mode = deposit`. Any other `mode` value answers 400; no `mode` means first-payment mode.
 
 - The contact must also carry `trial-deposit` (`skip_not_deposit_trial`), plus the same DNC, email and contact checks. Billing type is ignored.
-- Invoice "<deal name> - refundable deposit", one line "Refundable deposit - <deal name>", due the next day (the deposit holds the spot for 24 hours). A **draft**, like first-payment mode (changed 2027-01-01; before, deposit invoices were emailed automatically).
+- Invoice "<deal name> - refundable deposit", one line "Refundable deposit - <deal name>", due the next day (the deposit holds the spot for 24 hours). Emailed, like first-payment mode.
 - The balance after a deposit is whatever the team enters as Payment amount; paid deposits are not subtracted.
 
 ## Requests

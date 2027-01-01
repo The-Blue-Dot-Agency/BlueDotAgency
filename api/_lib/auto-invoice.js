@@ -8,18 +8,21 @@
 //   draft and sends it from GHL.
 // - "deposit": when a deal reaches the Deposit trial stage, "BD Funnel | Deposit
 //   trial" calls it with mode "deposit". This creates the refundable deposit
-//   invoice (the deal's "Deposit amount" field, or DEFAULT_DEPOSIT when it is
-//   empty) and emails it to the contact (owner
+//   invoice (the deal's "Deposit amount" field or, when it is empty, the GHL
+//   custom value "Default deposit amount", else DEFAULT_DEPOSIT) and emails it to the contact (owner
 //   decisions 2026-12-31 and 2027-01-01: agents may send invoices; the deposit
 //   trial invoice goes out automatically). It is created as a draft first, the
 //   duplicate check runs, and only the one kept copy is sent.
 //
-// In "first" mode, a paid deposit invoice for the same deal is taken off the
-// deal value, so a converted trial is billed the balance only.
+// In "first" mode, every PAID "... - refundable deposit" invoice of the contact
+// is taken off the deal value, so a converted trial is billed the balance only
+// ("<deal> - balance"). When nothing is left, no invoice is made and a task is
+// created for the team (skip_nothing_due).
 //
 // The webhook body is only a hint. The deal and contact are re-read from the
 // GHL API with a separate token (GHL_INVOICE_TOKEN: invoices read/write,
-// opportunities and contacts read-only), not the website's contacts token.
+// opportunities read, contacts read/write for the nothing-due task, custom values
+// read), not the website's contacts token.
 // Every check fails closed: an unexpected shape from GHL means no draft.
 
 import {timingSafeEqual} from 'node:crypto';
@@ -31,8 +34,13 @@ export const SEND_INVOICE_STAGE_ID = '6ee59f22-6815-4640-8ae0-598fd866c6d5';
 export const DEPOSIT_TRIAL_STAGE_ID = '2dcc77de-c737-41f2-9b65-64fb8f6d69a2';
 export const DEPOSIT_TAG = 'trial-deposit'; // added by the Deposit trial workflow before the webhook step
 // Refundable deposit, in dollars. Set per deal in the "Deposit amount" field
-// (owner 2027-01-01: the deposit is dynamic); $1,000 when the field is empty.
+// (owner 2027-01-01: the deposit is dynamic). When the field is empty, the GHL
+// custom value "Default deposit amount" (the owner sets it); when that custom
+// value does not exist, $1,000 (the amount the owner confirmed 2027-01-01).
 export const DEFAULT_DEPOSIT = 1000;
+export const DEFAULT_DEPOSIT_VALUE_NAME = 'Default deposit amount';
+export const DEFAULT_DEPOSIT_VALUE_KEY = '{{ custom_values.default_deposit_amount }}';
+export const DEPOSIT_SUFFIX = ' - refundable deposit';
 export const DEPOSIT_FIELD_ID = 'pjVYsJLLL3M13HElFbhS';
 export const MODES = ['first', 'deposit'];
 export const BILLING_TYPE_FIELD_ID = 'fm2kA75NCNiXZUWP19Tt';
@@ -151,13 +159,41 @@ export function dealAmount(opportunity) {
   return dollars(opportunity.monetaryValue);
 }
 
-// The deposit in dollars: the deal's Deposit amount field, DEFAULT_DEPOSIT when it is
-// empty, or null when it is set but not a plain amount in range (then no invoice).
-export function depositAmount(opportunity) {
+// The deposit in dollars: the deal's Deposit amount field, `fallback` (the default
+// deposit) when it is empty, or null when it is set but not a plain amount in range
+// (then no invoice).
+export function depositAmount(opportunity, fallback = DEFAULT_DEPOSIT) {
   const raw = customField(opportunity, DEPOSIT_FIELD_ID);
-  if (raw === undefined) return DEFAULT_DEPOSIT;
-  const amount = dollars(raw);
-  return amount === null || amount < MIN_AMOUNT || amount > MAX_AMOUNT ? null : amount;
+  if (raw === undefined) return fallback;
+  return inRange(dollars(raw));
+}
+
+const inRange = (amount) => (amount === null || amount < MIN_AMOUNT || amount > MAX_AMOUNT ? null : amount);
+
+// The default deposit from the custom values list: the value named "Default deposit
+// amount" (or keyed default_deposit_amount). DEFAULT_DEPOSIT when there is none;
+// null when it exists but is not a plain amount in range (then no invoice).
+// Only that one value is used; the list also holds the webhook secret, which is
+// never read or logged here.
+export function defaultDepositFrom(customValues) {
+  const found = customValues.find(
+    (item) =>
+      item &&
+      (String(item.name || '')
+        .trim()
+        .toLowerCase() === DEFAULT_DEPOSIT_VALUE_NAME.toLowerCase() ||
+        item.fieldKey === DEFAULT_DEPOSIT_VALUE_KEY),
+  );
+  if (!found) return DEFAULT_DEPOSIT;
+  return inRange(dollars(found.value));
+}
+
+async function defaultDeposit(call) {
+  const data = await call('GET', `/locations/${GHL_LOCATION_ID}/customValues`);
+  if (!data || !Array.isArray(data.customValues)) {
+    throw Object.assign(new Error('unexpected custom values'), {step: 'GET /locations/:id/customValues shape'});
+  }
+  return defaultDepositFrom(data.customValues);
 }
 
 function dollars(raw) {
@@ -169,8 +205,9 @@ function dollars(raw) {
 
 const cents = (value) => Math.round(value * 100) / 100;
 
+// mode: "deposit", "first" (no paid deposit) or "balance" (a converted deposit trial).
 export function invoiceName(opportunity, mode = 'first') {
-  const suffix = mode === 'deposit' ? 'refundable deposit' : 'first payment';
+  const suffix = {deposit: 'refundable deposit', balance: 'balance'}[mode] || 'first payment';
   return `${opportunity.name || 'Custom Build'} - ${suffix}`.slice(0, 120);
 }
 
@@ -196,8 +233,9 @@ export function opportunitySkip(opportunity, opportunityId, mode = 'first') {
     return deposit ? 'skip_not_deposit_trial_stage' : 'skip_not_send_invoice_stage';
   }
   if (opportunity.status !== 'open') return 'skip_not_open';
-  // The deposit is one-time whatever the deal's billing type.
-  if (deposit) return depositAmount(opportunity) === null ? 'skip_bad_deposit_amount' : contactIdSkip(opportunity);
+  // The deposit is one-time whatever the deal's billing type. An empty field is
+  // checked later, against the default custom value.
+  if (deposit) return depositAmount(opportunity, 0) === null ? 'skip_bad_deposit_amount' : contactIdSkip(opportunity);
   return amountSkip(opportunity) || billingSkip(opportunity);
 }
 
@@ -267,10 +305,15 @@ export function createDraftInvoice(opportunityId, config, fetchImpl = fetch, now
   return run;
 }
 
-// A paid deposit for the same deal (by invoice name), taken off the first payment.
-export function depositPaid(invoices, opportunity) {
-  const name = invoiceName(opportunity, 'deposit');
-  const paid = invoices.filter((invoice) => invoice && invoice.name === name && invoice.status === 'paid');
+// The sum actually paid on the contact's PAID "... - refundable deposit" invoices
+// (any deal name, so renaming the deal doesn't lose the credit). Unpaid, sent,
+// draft, void and partly paid deposits count for nothing. amountPaid is the payment;
+// total is used only when GHL leaves amountPaid out of a paid invoice.
+export function depositPaid(invoices) {
+  const paid = invoices.filter(
+    (invoice) =>
+      invoice && typeof invoice.name === 'string' && invoice.name.endsWith(DEPOSIT_SUFFIX) && invoice.status === 'paid',
+  );
   return cents(paid.reduce((sum, invoice) => sum + (dollars(invoice.amountPaid ?? invoice.total) ?? 0), 0));
 }
 
@@ -336,6 +379,51 @@ async function sendInvoice(call, invoiceId, liveMode) {
   });
 }
 
+export const NOTHING_DUE_TITLE = (deal) => `Nothing due on conversion: ${deal}`.slice(0, 120);
+
+// Nothing left to bill after the deposits: one open task for the team (not repeated
+// on a retry). Assigned to the invoice sender of record.
+async function nothingDueTask(call, contactId, {deal, value, credit}, now) {
+  const title = NOTHING_DUE_TITLE(deal);
+  const data = await call('GET', `/contacts/${contactId}/tasks`);
+  if (!data || !Array.isArray(data.tasks)) {
+    throw Object.assign(new Error('unexpected task list'), {step: 'GET /contacts/:id/tasks shape'});
+  }
+  if (data.tasks.some((task) => task && task.title === title && !task.completed)) return 'exists';
+  await call('POST', `/contacts/${contactId}/tasks`, {
+    title,
+    body:
+      `Deal value ${money(value)}; paid refundable deposits ${money(credit)}. ` +
+      'No balance invoice was made because nothing is due. Check the deal value, or refund the extra deposit ' +
+      'in Payments > Transactions.',
+    dueDate: now.toISOString(),
+    completed: false,
+    assignedTo: INVOICE_USER_ID,
+  });
+  return 'created';
+}
+
+// Deposit mode: the deal field, else the default custom value.
+async function depositCharge(call, opportunity) {
+  const fallback = customField(opportunity, DEPOSIT_FIELD_ID) === undefined ? await defaultDeposit(call) : 0;
+  const amount = depositAmount(opportunity, fallback);
+  if (amount === null) return {outcome: 'skip_bad_deposit_amount'};
+  return {amount, credit: 0, name: invoiceName(opportunity, 'deposit')};
+}
+
+// First-payment mode: the deal value minus the deposits actually paid.
+async function conversionCharge(call, opportunity, contact, invoices, now) {
+  const credit = depositPaid(invoices);
+  const value = dealAmount(opportunity);
+  const amount = cents(value - credit);
+  if (amount < MIN_AMOUNT) {
+    const deal = opportunity.name || 'Custom Build';
+    const task = await nothingDueTask(call, contact.id, {deal, value, credit}, now);
+    return {outcome: 'skip_nothing_due', credit, task};
+  }
+  return {amount, credit, name: invoiceName(opportunity, credit ? 'balance' : 'first')};
+}
+
 async function draft(opportunityId, {token, liveMode}, fetchImpl, now, mode) {
   const call = client(token, fetchImpl, AbortSignal.timeout(TIMEOUT_MS));
   const deposit = mode === 'deposit';
@@ -348,19 +436,25 @@ async function draft(opportunityId, {token, liveMode}, fetchImpl, now, mode) {
   const personSkip = contactSkip(contact, opportunity.contactId, mode);
   if (personSkip) return {outcome: personSkip};
 
-  // One non-void invoice per deal name per contact, so a repeated webhook does nothing.
+  // One non-void invoice per deal per contact, so a repeated webhook does nothing. For
+  // a conversion, a "- first payment" and a "- balance" invoice block each other.
   // A deposit draft left unsent by a failed send (the step answered 502) is sent on retry.
-  const name = invoiceName(opportunity, mode);
   const invoices = await listInvoices(call, contact.id);
-  const credit = deposit ? 0 : depositPaid(invoices, opportunity);
-  const amount = deposit ? depositAmount(opportunity) : cents(dealAmount(opportunity) - credit);
-  if (amount < MIN_AMOUNT) return {outcome: 'skip_no_balance'};
-  const [existing] = invoices.filter(sameDeal(name)).sort(oldestFirst);
+  const names = deposit
+    ? [invoiceName(opportunity, 'deposit')]
+    : ['first', 'balance'].map((m) => invoiceName(opportunity, m));
+  const [existing] = invoices.filter((invoice) => names.some((n) => sameDeal(n)(invoice))).sort(oldestFirst);
   if (existing && deposit && existing.status === 'draft') {
     await sendInvoice(call, existing._id, liveMode);
-    return {outcome: 'sent', invoiceId: existing._id, amount, liveMode};
+    return {outcome: 'sent', invoiceId: existing._id, amount: dollars(existing.total) ?? undefined, liveMode};
   }
   if (existing) return {outcome: 'skip_already_created', invoiceId: existing._id};
+
+  const charge = await (deposit
+    ? depositCharge(call, opportunity)
+    : conversionCharge(call, opportunity, contact, invoices, now));
+  if (charge.outcome) return charge;
+  const {amount, credit, name} = charge;
 
   const created = await call(
     'POST',

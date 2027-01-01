@@ -3,6 +3,7 @@
 // "Authorization: Bearer {{custom_values.auto_invoice_secret}}" (a GHL Custom Value
 // holding AUTO_INVOICE_SECRET) and customData opportunityId, plus mode "deposit"
 // from "BD Funnel | Deposit trial". Mode "first" creates a DRAFT for the deal value
+// minus paid refundable deposits
 // and never sends it; mode "deposit" creates and emails the refundable deposit
 // invoice. See api/_lib/auto-invoice.js.
 //

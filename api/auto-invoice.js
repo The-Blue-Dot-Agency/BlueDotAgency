@@ -1,6 +1,7 @@
 // POST /api/auto-invoice: called server-to-server by the GHL workflow
 // "BD Funnel | Send invoice" (Webhook action) with header
-// "Authorization: Bearer <AUTO_INVOICE_SECRET>" and customData opportunityId.
+// "Authorization: Bearer {{custom_values.auto_invoice_secret}}" (a GHL Custom Value
+// holding AUTO_INVOICE_SECRET) and customData opportunityId.
 // Creates a DRAFT invoice for the deal value; never sends it. See api/_lib/auto-invoice.js.
 //
 // Not a browser endpoint: no Origin check and no BotID (GHL is the caller); the

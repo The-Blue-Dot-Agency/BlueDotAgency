@@ -11,7 +11,7 @@ export const socials = [
 
 const asset = (name) => `/assets/blue-dot/site/${name}`;
 
-export const heroMedia = {video: asset('hero-stars.mp4'), poster: asset('hero-stars-poster.jpg')};
+export const heroMedia = {video: asset('hero-stars.mp4'), poster: asset('hero-stars-poster.webp')};
 
 export const clientLogos = [
   {src: asset('logo-harris.webp'), alt: 'Eric Harris', width: 86, height: 80},

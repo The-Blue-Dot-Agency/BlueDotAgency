@@ -205,7 +205,7 @@
   transition-delay: calc(var(--i) * 110ms + 200ms);
 }
 .wr-cat-list sup {
-  font-size: 11px;
+  font-size: 12px;
   opacity: 0.7;
 }
 .wr-cat-list button:hover,
@@ -502,6 +502,13 @@
   text-decoration-color: var(--mark-blue);
   text-decoration-thickness: 2px;
   text-underline-offset: 8px;
+}
+.wr-real-estate {
+  margin: 8px 16px 0;
+  text-align: center;
+}
+.wr-real-estate a {
+  color: #fff;
 }
 .wr-genres button:focus-visible,
 .wr-names button:focus-visible {

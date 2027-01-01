@@ -33,7 +33,7 @@ function Hero() {
         muted
         loop
         playsInline
-        preload={reducedMotion ? 'none' : 'auto'}
+        preload="metadata"
         aria-hidden="true"
       />
       <div className="bd-hero-copy">
@@ -293,6 +293,9 @@ function ClosingCta() {
           Book a call
         </Button>
       </div>
+      <p className="bd-faq-contact">
+        Free guide: <a href="/store/shot-guide">30 phone video shot ideas</a>
+      </p>
     </section>
   );
 }

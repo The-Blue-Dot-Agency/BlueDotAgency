@@ -1,13 +1,15 @@
 // POST /api/auto-invoice: called server-to-server by the GHL workflow
 // "BD Funnel | Send invoice" (Webhook action) with header
 // "Authorization: Bearer {{custom_values.auto_invoice_secret}}" (a GHL Custom Value
-// holding AUTO_INVOICE_SECRET) and customData opportunityId.
-// Creates a DRAFT invoice for the deal value; never sends it. See api/_lib/auto-invoice.js.
+// holding AUTO_INVOICE_SECRET) and customData opportunityId, plus mode "deposit"
+// from "BD Funnel | Deposit trial". Mode "first" creates a DRAFT for the deal value
+// and never sends it; mode "deposit" creates and emails the refundable deposit
+// invoice. See api/_lib/auto-invoice.js.
 //
 // Not a browser endpoint: no Origin check and no BotID (GHL is the caller); the
 // shared secret is the gate.
 
-import {MAX_BODY, checkSecret, createDraftInvoice, readOpportunityId, settings} from './_lib/auto-invoice.js';
+import {MAX_BODY, checkSecret, createDraftInvoice, readRequest, settings} from './_lib/auto-invoice.js';
 import {clientIp, createLimiter} from './_lib/ghl.js';
 
 const PER_MINUTE = 30; // GHL sends one call per deal move; this only slows guessing
@@ -38,16 +40,19 @@ export function createHandler({create = createDraftInvoice, env = process.env, l
     if (!config || !checkSecret(req.headers.authorization, config.secrets)) return res.status(401).json({ok: false});
     if (bodySize(req) > MAX_BODY) return res.status(413).json({ok: false});
 
-    const opportunityId = readOpportunityId(req.body);
-    if (!opportunityId) return res.status(400).json({ok: false});
+    const request = readRequest(req.body);
+    if (!request) return res.status(400).json({ok: false});
+    const {opportunityId, mode} = request;
 
     try {
-      const result = await create(opportunityId, config);
+      const result = await create(opportunityId, config, undefined, undefined, mode);
       // Ids and outcome only; no contact details in logs.
-      console.warn(JSON.stringify({route: 'auto-invoice', opportunityId, outcome: result.outcome}));
+      console.warn(JSON.stringify({route: 'auto-invoice', opportunityId, mode, outcome: result.outcome}));
       return res.status(200).json({ok: true, ...result});
     } catch (error) {
-      console.error(JSON.stringify({route: 'auto-invoice', opportunityId, step: error.step, status: error.status}));
+      console.error(
+        JSON.stringify({route: 'auto-invoice', opportunityId, mode, step: error.step, status: error.status}),
+      );
       // 502 marks the GHL webhook step as failed, so the team sees it.
       return res.status(502).json({ok: false});
     }

@@ -28,7 +28,9 @@ The body is only a hint. The deal and the contact are re-read from GHL, and an i
 - There is no non-void invoice with the same name for the contact yet (`skip_already_created`). To bill a different amount, void the old invoice in GHL, change the field and run the workflow again.
 - Names are capped at 120 characters by shortening only the deal name, so the ` - first payment` / ` - refundable deposit` ending is always kept. Runs of whitespace in the deal name become one space. Every page of the contact's invoices is read; an unexpected list shape is an error (502), never "no invoices".
 
-The invoice is dated today in Pacific time. It is created as a draft, the duplicate check runs again (below), and only the one kept copy is emailed (`POST /invoices/:id/send`, action `email`). Outcome `sent`. If the send fails, the step answers 502; a retry finds the unsent draft and sends it instead of making another. A sent invoice is never sent again (`skip_already_created`).
+The invoice is dated today in Pacific time. It is created as a draft, the duplicate check runs again (below), the deal is re-read, and only the one kept copy is emailed (`POST /invoices/:id/send`, action `email`), and only if the amount field still holds the amount billed (otherwise the draft is left unsent: `skip_amount_changed`). Outcome `sent`.
+
+An existing invoice is **never** emailed from here. A sent one answers `skip_already_created`. An unsent draft with the same name (a failed send, which answered 502, or one made by hand or by the old code) answers `skip_unsent_draft`: check its amount in Payments > Invoices and send or void it. GHL's create reply without an invoice id is an error (502).
 
 ### Duplicate deliveries
 
@@ -58,7 +60,7 @@ Every other case is a logged skip (`outcome` in the JSON reply). If GHL fails or
 | `GHL_INVOICE_TOKEN`        | Its own GHL Private Integration ("AUTO_INVOICE_TOKEN"): invoices read/write, opportunities read, contacts read. Not the website's `GHL_PRIVATE_TOKEN`. |
 | `AUTO_INVOICE_SECRET`      | 32 or more random characters. The same value goes in the GHL Custom Value `auto_invoice_secret`. Surrounding whitespace is trimmed.                    |
 | `AUTO_INVOICE_SECRET_NEXT` | Optional, for rotation with no downtime: set it, change the GHL Custom Value to it, move it to `AUTO_INVOICE_SECRET`, then remove it.                  |
-| `GHL_INVOICE_LIVE_MODE`    | Unset means Stripe test mode. Set it to `true` when going live, or real clients get drafts they can't pay.                                             |
+| `GHL_INVOICE_LIVE_MODE`    | Unset means Stripe test mode. Set it to `true` when going live, or real clients are **emailed** test-mode invoices they can't pay.                     |
 
 Location, pipeline, stages, amount and Billing type fields, and sender user are fixed in code.
 

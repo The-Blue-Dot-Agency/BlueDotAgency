@@ -347,17 +347,17 @@ async function draft(opportunityId, {token, liveMode}, fetchImpl, now, mode) {
   if (personSkip) return {outcome: personSkip};
 
   // One non-void invoice per deal name per contact, so a repeated run does nothing.
-  // A draft left unsent by a failed send (the step answered 502) is sent on retry.
+  // An existing invoice is NEVER emailed from here, even an unsent draft: it may be
+  // for another amount, made by hand or by the old code, or another instance may be
+  // about to send it. A draft left unsent by a failed send answers
+  // skip_unsent_draft; the team checks it and sends it from GHL.
   // To bill a different amount, void the old invoice in GHL and run it again.
   const name = invoiceName(opportunity, mode);
   const {amount} = enteredAmount(opportunity, mode);
   const invoices = await listInvoices(call, contact.id);
   const names = invoiceNames(opportunity, mode);
   const [existing] = invoices.filter(sameDeal(names)).sort(oldestFirst);
-  if (existing && existing.status === 'draft') {
-    await sendInvoice(call, existing._id, liveMode);
-    return {outcome: 'sent', invoiceId: existing._id, liveMode};
-  }
+  if (existing && existing.status === 'draft') return {outcome: 'skip_unsent_draft', invoiceId: existing._id};
   if (existing) return {outcome: 'skip_already_created', invoiceId: existing._id};
 
   // Created as a draft first so the duplicate check can run; only the one kept copy is sent.
@@ -367,9 +367,17 @@ async function draft(opportunityId, {token, liveMode}, fetchImpl, now, mode) {
     invoiceBody({opportunity, contact, name, amount, deposit, liveMode, now}),
   );
   const invoiceId = created?.invoice?._id;
+  if (!ID.test(String(invoiceId)))
+    throw Object.assign(new Error('no invoice id'), {step: 'POST /invoices/text2pay shape'});
   const keep = await keepOldest(call, contact.id, names);
   if (keep && keep._id !== invoiceId) return {outcome: 'skip_duplicate_removed', invoiceId: keep._id};
 
+  // Last check before the email: the amount on the deal must still be the one billed
+  // (it may have been edited while this run was in flight). Otherwise leave the draft.
+  const again = (await call('GET', `/opportunities/${opportunityId}`))?.opportunity;
+  if (!again || enteredAmount(again, mode).amount !== amount) {
+    return {outcome: 'skip_amount_changed', invoiceId};
+  }
   await sendInvoice(call, invoiceId, liveMode);
   return {outcome: 'sent', invoiceId, amount, liveMode};
 }

@@ -264,15 +264,16 @@ test('skips do-not-contact, a bad email and a mismatched contact', async () => {
   assert.equal((await run(stubGhl({contact: {...CONTACT, id: 'conBBBBBBBBBB'}}))).outcome, 'skip_no_contact');
 });
 
-test('a repeated webhook does not create or send a second invoice; an unsent draft is sent; void does not block', async () => {
+test('a repeated webhook does not create or send a second invoice; an unsent draft is left alone; void does not block', async () => {
   let stub = stubGhl({invoices: [{_id: 'old0000000', name: invoiceName(OPP), status: 'sent'}]});
   assert.equal((await run(stub)).outcome, 'skip_already_created');
   assert.equal(sends(stub.calls).length, 0);
   stub = stubGhl({invoices: [{_id: 'old0000000', name: invoiceName(OPP), status: 'draft'}]});
   const retry = await run(stub);
-  assert.equal(retry.outcome, 'sent');
+  assert.equal(retry.outcome, 'skip_unsent_draft', 'an existing draft is never emailed from here');
   assert.equal(retry.invoiceId, 'old0000000');
   assert.equal(posts(stub.calls).length, 0);
+  assert.equal(sends(stub.calls).length, 0);
   stub = stubGhl({invoices: [{_id: 'old0000000', name: invoiceName(OPP), status: 'void'}]});
   assert.equal((await run(stub)).outcome, 'sent');
 });
@@ -616,7 +617,7 @@ test('names: emoji are never split; control and bidi characters are removed', ()
   assert.equal(dealName({name: 'Acme\u202EBuild\u0007'}), 'Acme Build');
 });
 
-test('a failed send throws with the step (502); the retry sends the same draft, no second invoice', async () => {
+test('a failed send throws with the step (502); the retry sends nothing and points to the draft', async () => {
   for (const [mode, opp, contact] of [
     ['first', OPP, CONTACT],
     ['deposit', DEP_OPP, DEP_CONTACT],
@@ -631,9 +632,55 @@ test('a failed send throws with the step (502); the retry sends the same draft, 
     assert.equal(invoices[0].status, 'draft');
     const retry = stubGhl({opp, contact, invoices});
     const result = await createDraftInvoice(OPP_ID, CONFIG, retry.fetchImpl, undefined, mode);
-    assert.equal(result.outcome, 'sent', mode);
+    assert.equal(result.outcome, 'skip_unsent_draft', mode);
     assert.equal(result.invoiceId, invoices[0]._id);
     assert.equal(posts(retry.calls).length, 0);
-    assert.equal(invoices[0].status, 'sent');
+    assert.equal(sends(retry.calls).length, 0);
   }
+});
+
+test('never emails a draft it did not just make: old-code, hand-made or other-amount drafts', async () => {
+  for (const draft of [
+    {_id: 'invOLDCODE001', name: 'Acme Build - first payment', status: 'draft', total: 99999},
+    {_id: 'invHAND00001', name: invoiceName(OPP), status: 'draft', total: 9999},
+  ]) {
+    const stub = stubGhl({invoices: [draft]});
+    const result = await run(stub);
+    assert.equal(result.outcome, 'skip_unsent_draft');
+    assert.equal(sends(stub.calls).length, 0);
+    assert.equal(posts(stub.calls).length, 0);
+  }
+});
+
+test('the amount is edited while the run is in flight: the draft is left, nothing is emailed', async () => {
+  let reads = 0;
+  const stub = stubGhl();
+  const realFetch = stub.fetchImpl;
+  const editing = async (url, init) => {
+    const {pathname} = new URL(url);
+    if (pathname.startsWith('/opportunities/') && reads++ > 0) {
+      return new Response(JSON.stringify({opportunity: withPayment(3000)}), {status: 200});
+    }
+    return realFetch(url, init);
+  };
+  const result = await createDraftInvoice(OPP_ID, CONFIG, editing);
+  assert.equal(result.outcome, 'skip_amount_changed');
+  assert.equal(sends(stub.calls).length, 0);
+  assert.equal(stub.invoices.length, 1);
+  assert.equal(stub.invoices[0].status, 'draft');
+});
+
+test('a create reply without an invoice id is an error (502), never a send', async () => {
+  const stub = stubGhl();
+  const realFetch = stub.fetchImpl;
+  const noId = async (url, init) => {
+    const response = await realFetch(url, init);
+    if (new URL(url).pathname === '/invoices/text2pay') return new Response('{"invoice":{}}', {status: 200});
+    return response;
+  };
+  await assert.rejects(
+    createDraftInvoice(OPP_ID, CONFIG, noId),
+    (error) => error.step === 'POST /invoices/text2pay shape',
+  );
+  assert.equal(sends(stub.calls).length, 0);
 });

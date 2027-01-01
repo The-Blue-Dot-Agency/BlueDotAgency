@@ -454,9 +454,9 @@
   max-width: 420px;
   margin: 0 auto;
 }
-/* Sit close under the 24/7 statement. */
+/* The real estate doors sit above the ring, so the ring no longer pulls up into that section. */
 .bd-section.wr {
-  margin-top: -80px;
+  margin-top: 40px;
   padding-top: 0;
 }
 /* Genres under the ring, then the chosen genre's projects: the keyboard and screen reader way in. */

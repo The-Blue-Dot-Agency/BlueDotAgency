@@ -280,6 +280,11 @@ export default function RealEstateApp() {
           </div>
         </main>
       </div>
+
+      <footer className="ab-foot">
+        <a href="/">Home</a>
+        <a href="/3d">Listing Sales Machine</a>
+      </footer>
     </div>
   );
 }
@@ -448,6 +453,14 @@ function Plan({headingRef, answers, sent, onBook, onRetake}) {
         <button type="button" className="ab-call" onClick={openCalendar}>
           Pick a time <span aria-hidden="true">&#8594;</span>
         </button>
+      </div>
+
+      <div className="ab-part">
+        <h2>Listing a home?</h2>
+        <p>Plug your next listing into a sales machine. More showings, faster follow-up.</p>
+        <a className="ab-call ab-call-quiet" href="/3d">
+          See the Listing Sales Machine <span aria-hidden="true">&#8594;</span>
+        </a>
       </div>
 
       <button type="button" className="ab-retake" onClick={onRetake}>

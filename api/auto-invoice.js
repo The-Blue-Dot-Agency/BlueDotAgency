@@ -2,9 +2,9 @@
 // "BD Funnel | Send invoice" (Webhook action) with header
 // "Authorization: Bearer {{custom_values.auto_invoice_secret}}" (a GHL Custom Value
 // holding AUTO_INVOICE_SECRET) and customData opportunityId, plus mode "deposit"
-// from "BD Funnel | Deposit trial". Mode "first" creates a DRAFT for the deal value
-// and never sends it; mode "deposit" creates and emails the refundable deposit
-// invoice. See api/_lib/auto-invoice.js.
+// from "BD Funnel | Deposit trial". Mode "first" creates and emails the invoice for
+// the deal's Payment amount; mode "deposit" creates and emails the invoice for its
+// Deposit amount. See api/_lib/auto-invoice.js.
 //
 // Not a browser endpoint: no Origin check and no BotID (GHL is the caller); the
 // shared secret is the gate.

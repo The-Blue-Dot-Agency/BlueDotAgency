@@ -1,6 +1,13 @@
 # Auto-invoice relay (`/api/auto-invoice`)
 
-When a deal reaches the **Send invoice** stage, the GHL workflow "BD Funnel | Send invoice" calls this function. It creates a **draft** GHL invoice for the deal value. It never sends the invoice: a person opens Payments > Invoices, checks the amount (or changes it to the agreed deposit), and sends it. The agreement is a separate, signature-only document.
+The team starts it by hand (owner decisions 2027-01-01): enter the amount on the deal, then move the deal to the stage, which runs the GHL workflow. The function creates the GHL invoice for **exactly the amount entered** and **emails it to the client** (from the Invoices sender, billing@). No amount is worked out here (deposits are not subtracted) and there is **no default amount** anywhere. The agreement is a separate, signature-only document.
+
+| Mode              | Deal stage (Client acquisition) | Amount field (opportunity)                  | Invoice name                  | Due      |
+| ----------------- | ------------------------------- | ------------------------------------------- | ----------------------------- | -------- |
+| `first` (default) | Send invoice                    | **Payment amount** (`GC0WFJy24u8t17lD2IGn`) | `<deal> - first payment`      | 7 days   |
+| `deposit`         | Deposit trial                   | **Deposit amount** (`pjVYsJLLL3M13HElFbhS`) | `<deal> - refundable deposit` | next day |
+
+A blank field means no invoice (`skip_no_payment_amount` / `skip_no_deposit_amount`). A value that is not a plain amount from $1 to $100,000 (at most 2 decimals; `$` and commas allowed; `1e5` and the like refused) means no invoice (`skip_bad_payment_amount` / `skip_bad_deposit_amount`). The deal value (`monetaryValue`) is never billed.
 
 ## Caller
 
@@ -12,15 +19,18 @@ A GHL **Webhook** action (not the browser), so there is no Origin check and no B
 
 ## What it checks (`api/_lib/auto-invoice.js`)
 
-The body is only a hint. The deal and the contact are re-read from GHL, and a draft is made only if all of these hold. Every check fails closed: a missing or oddly shaped value from GHL means no draft.
+The body is only a hint. The deal and the contact are re-read from GHL, and an invoice is made only if all of these hold. Every check fails closed: a missing or oddly shaped value from GHL means no invoice.
 
-- The deal id matches, and the deal is in the Blue Dot Live location (`locationId` must be present), in the Client acquisition pipeline at Send invoice, with status Open.
-- The value is a plain dollar amount from $1 to $100,000 (at most 2 decimals; `1e5` and the like are refused).
-- Billing type is exactly `One-time`, or empty. Anything else (Retainer, "One-time + retainer", a list, a number) is left to a person.
+- The deal id matches, and the deal is in the Blue Dot Live location (`locationId` must be present), in the Client acquisition pipeline at the mode's stage, with status Open.
+- The mode's amount field is filled in and valid (table above).
+- First-payment mode only: billing type is exactly `One-time`, or empty. Anything else (Retainer, "One-time + retainer", a list, a number) is left to a person.
 - The contact id is well formed and matches the deal, the contact has a valid email, and it is not tagged `do-not-contact`.
-- There is no non-void invoice named "<deal name> - first payment" for the contact yet. Every page of the contact's invoices is read; an unexpected list shape is an error (502), never "no invoices".
+- There is no non-void invoice with the same name for the contact yet (`skip_already_created`). To bill a different amount, void the old invoice in GHL, change the field and run the workflow again.
+- Names are capped at 120 characters by shortening only the deal name, so the ` - first payment` / ` - refundable deposit` ending is always kept. Runs of whitespace in the deal name become one space. Every page of the contact's invoices is read; an unexpected list shape is an error (502), never "no invoices".
 
-The draft is dated today in Pacific time and due in 7 days. The reviewer can change both before sending.
+The invoice is dated today in Pacific time. It is created as a draft, the duplicate check runs again (below), the deal is re-read, and only the one kept copy is emailed (`POST /invoices/:id/send`, action `email`), and only if the amount field still holds the amount billed (otherwise the draft is left unsent: `skip_amount_changed`). Outcome `sent`.
+
+An existing invoice is **never** emailed from here. A sent one answers `skip_already_created`. An unsent draft with the same name (a failed send, which answered 502, or one made by hand or by the old code) answers `skip_unsent_draft`: check its amount in Payments > Invoices and send or void it. GHL's create reply without an invoice id is an error (502).
 
 ### Duplicate deliveries
 
@@ -31,15 +41,11 @@ Every other case is a logged skip (`outcome` in the JSON reply). If GHL fails or
 
 ## Deposit mode (`customData.mode = deposit`)
 
-"BD Funnel | Deposit trial" calls the same URL with custom data `opportunityId = {{opportunity.id}}` and `mode = deposit` (owner decision 2027-01-01: the deposit trial invoice goes out automatically). Any other `mode` value answers 400; no `mode` means the first-payment mode above.
+"BD Funnel | Deposit trial" calls the same URL with custom data `opportunityId = {{opportunity.id}}` and `mode = deposit`. Any other `mode` value answers 400; no `mode` means first-payment mode.
 
-- The deal must be in Client acquisition at **Deposit trial** (`skip_not_deposit_trial_stage`), Open, and the contact must carry `trial-deposit` (`skip_not_deposit_trial`), plus the same DNC, email and contact checks. Billing type and deal value are ignored.
-- Amount: the deal's **Deposit amount** field (opportunity custom field `pjVYsJLLL3M13HElFbhS`). Empty means `DEFAULT_DEPOSIT`, **$1,000**. A value that is not a plain amount from $1 to $100,000 means no invoice (`skip_bad_deposit_amount`).
-- Due the next day: the deposit holds the spot for 24 hours.
-- Balance: in first-payment mode, paid deposit invoices for the same deal (same name, status paid) are subtracted from the deal value. The line reads "<deal> (balance after $X deposit paid)". If nothing is left, no draft is made (`skip_no_balance`).
-- Invoice "<deal name> - refundable deposit", one line "Refundable deposit - <deal name>", due in 7 days.
-- It is created as a draft, the duplicate check runs (same rules as above), and only the one kept copy is **emailed** (`POST /invoices/:id/send`, action `email`, from the Invoices sender). Outcome `sent`. If the send fails the step answers 502; a retry finds the unsent draft and sends it instead of creating another. A sent deposit is never sent again (`skip_already_created`).
-- Test mode unless `GHL_INVOICE_LIVE_MODE=true`, like the first-payment mode.
+- The contact must also carry `trial-deposit` (`skip_not_deposit_trial`), plus the same DNC, email and contact checks. Billing type is ignored.
+- Invoice "<deal name> - refundable deposit", one line "Refundable deposit - <deal name>", due the next day (the deposit holds the spot for 24 hours). Emailed, like first-payment mode.
+- The balance after a deposit is whatever the team enters as Payment amount; paid deposits are not subtracted.
 
 ## Requests
 
@@ -54,9 +60,9 @@ Every other case is a logged skip (`outcome` in the JSON reply). If GHL fails or
 | `GHL_INVOICE_TOKEN`        | Its own GHL Private Integration ("AUTO_INVOICE_TOKEN"): invoices read/write, opportunities read, contacts read. Not the website's `GHL_PRIVATE_TOKEN`. |
 | `AUTO_INVOICE_SECRET`      | 32 or more random characters. The same value goes in the GHL Custom Value `auto_invoice_secret`. Surrounding whitespace is trimmed.                    |
 | `AUTO_INVOICE_SECRET_NEXT` | Optional, for rotation with no downtime: set it, change the GHL Custom Value to it, move it to `AUTO_INVOICE_SECRET`, then remove it.                  |
-| `GHL_INVOICE_LIVE_MODE`    | Unset means Stripe test mode. Set it to `true` when going live, or real clients get drafts they can't pay.                                             |
+| `GHL_INVOICE_LIVE_MODE`    | Unset means Stripe test mode. Set it to `true` when going live, or real clients are **emailed** test-mode invoices they can't pay.                     |
 
-Location, pipeline, stage, Billing type field and sender user are fixed in code.
+Location, pipeline, stages, amount and Billing type fields, and sender user are fixed in code.
 
 ## Notes
 

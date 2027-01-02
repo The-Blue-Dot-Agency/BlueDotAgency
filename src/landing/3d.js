@@ -1,4 +1,4 @@
-// /3d only: the cursor sun over the villa, card shapes, leaning rooms and the What We Build picker.
+// /3d only: the custom cursor, card shapes, leaning rooms and the What We Build picker.
 // Also adds the utm_ tags to the email, so outreach tests can be told apart.
 import {captureAttribution} from '../lib/attribution.js';
 
@@ -77,12 +77,8 @@ shapes.forEach((n) => ro.observe(n));
 shapeAll();
 addEventListener('scroll', shapeAll, {passive: true, capture: true});
 
-const day = $('[data-day]')[0],
-  hero = $('.hero')[0],
-  dot = $('.dot')[0];
-const at = [0.42, 0.4];
-let aim = null,
-  cur = null,
+const dot = $('.dot')[0];
+let cur = null,
   pos = null;
 const move = (e) => {
   const r = el.getBoundingClientRect();
@@ -90,10 +86,6 @@ const move = (e) => {
   if (!pos) pos = cur.slice();
   if (e.pointerType !== 'touch' && !calm) dot.style.opacity = 1;
   dot.classList.toggle('wide', !!(e.target.closest && e.target.closest('a,button')));
-  const h = hero.getBoundingClientRect(),
-    x = (e.clientX - h.left) / h.width,
-    y = (e.clientY - h.top) / h.height;
-  aim = y >= 0 && y <= 1 ? [x, Math.min(y, 0.12)] : null;
   if (!calm)
     $('[data-world]').forEach((w) => {
       const q = w.getBoundingClientRect(),
@@ -124,27 +116,12 @@ const move = (e) => {
     });
 };
 const leave = () => {
-  aim = null;
   dot.style.opacity = 0;
 };
 el.addEventListener('pointermove', move);
 el.addEventListener('pointerleave', leave);
 const worlds = $('[data-world]');
-const tick = (ms) => {
-  const g = aim || [0.46 + Math.sin(ms / 4200) * 0.3, 0.1 + Math.cos(ms / 5300) * 0.05];
-  at[0] += (g[0] - at[0]) * 0.07;
-  at[1] += (g[1] - at[1]) * 0.07;
-  const R = Math.max(210, hero.clientWidth * 0.25),
-    m =
-      'radial-gradient(circle ' +
-      R +
-      'px at ' +
-      (at[0] * 100).toFixed(2) +
-      '% ' +
-      (at[1] * 100).toFixed(2) +
-      '%, #000 30%, transparent 100%)';
-  day.style.webkitMaskImage = m;
-  day.style.maskImage = m;
+const tick = () => {
   if (cur) {
     pos[0] += (cur[0] - pos[0]) * 0.16;
     pos[1] += (cur[1] - pos[1]) * 0.16;

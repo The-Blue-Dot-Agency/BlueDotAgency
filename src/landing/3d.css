@@ -1,26 +1,4 @@
-/* /3d only. Fonts are self-hosted, so no font CDN is contacted before consent. */
-@import '@fontsource-variable/inter/wght.css';
-@font-face {
-  font-family: 'Instrument Serif';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url('./instrument-serif-latin.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Instrument Serif';
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-  src: url('./instrument-serif-latin-italic.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Jost';
-  font-style: normal;
-  font-weight: 300;
-  font-display: swap;
-  src: url('./jost-light-latin.woff2') format('woff2');
-}
+/* /3d only. Cormorant Garamond and Manrope load from Google Fonts with display=swap. */
 html {
   scroll-behavior: smooth;
 }
@@ -37,8 +15,9 @@ body {
   --pad: clamp(24px, 4.6vw, 66px);
   position: relative;
   overflow: hidden;
-  font-family: 'Inter Variable', system-ui, sans-serif;
+  font-family: Manrope, system-ui, sans-serif;
   font-size: 18px;
+  font-weight: 400;
   line-height: 1.5;
   color: var(--plaster);
   background: var(--juniper);
@@ -52,18 +31,28 @@ body {
 .lux p {
   margin: 0;
 }
+.lux h1,
+.lux h2,
+.lux h3,
+.lux .serif,
+.lux .big {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+.lux h1,
+.lux h2,
+.lux h3 {
+  font-weight: 500;
+}
 .lux .soft {
-  font-family: Jost, 'Century Gothic', sans-serif;
+  font-family: Manrope, system-ui, sans-serif;
   font-weight: 300;
   letter-spacing: 0.005em;
 }
 .lux .serif {
-  font-family: 'Instrument Serif', Georgia, serif;
-  font-weight: 400;
+  font-weight: 500;
 }
 .lux .big {
-  font-family: 'Instrument Serif', Georgia, serif;
-  font-weight: 400;
+  font-weight: 500;
   text-transform: uppercase;
   line-height: 0.92;
   letter-spacing: -0.015em;
@@ -86,6 +75,7 @@ body {
   border: 1px solid currentColor;
   border-radius: 99px;
   text-decoration: none;
+  font-family: Manrope, system-ui, sans-serif;
   font-size: 16px;
   font-weight: 500;
   transition:
@@ -124,8 +114,117 @@ body {
   filter: saturate(0.88) contrast(1.05);
 }
 .lux .tilt {
+  display: block;
+  color: inherit;
+  text-decoration: none;
   transition: transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1);
   will-change: transform;
+}
+.lux .cards .shape {
+  aspect-ratio: 1.47;
+  width: 100%;
+}
+.lux .cards .tilt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  transform: none !important;
+  transition: none;
+  will-change: auto;
+}
+.lux .cards h3 {
+  min-height: 2.2em;
+}
+.lux .cards .tilt > p {
+  min-height: 4.2em;
+}
+.lux .cards .tilt:last-child .shape {
+  background: #4d6972;
+}
+.lux .cards .tilt:last-child .shape img {
+  position: absolute;
+  left: 54%;
+  bottom: 0;
+  width: auto;
+  height: 82%;
+  max-width: none;
+  object-fit: contain;
+  object-position: center bottom;
+  transform: translateX(-50%);
+}
+.lux a.tilt .shape img {
+  transition: filter 0.6s ease;
+}
+.lux a.tilt:hover .shape img,
+.lux a.tilt:focus-visible .shape img {
+  filter: saturate(0.95) contrast(1.05) brightness(1.06);
+}
+.lux .quiet {
+  font-family: Manrope, system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 300;
+  color: #6b6b6b;
+}
+.lux .tour {
+  display: inline-block;
+  position: relative;
+  margin-top: 12px;
+  padding-bottom: 4px;
+  color: #2c2c2c;
+  font-family: Manrope, system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 300;
+  letter-spacing: 0.22em;
+  line-height: 1;
+  text-transform: uppercase;
+  transition:
+    color 0.4s ease,
+    opacity 0.4s ease;
+}
+.lux .tour::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0.22em;
+  bottom: 0;
+  border-bottom: 1px solid currentColor;
+}
+.lux a.tilt:hover .tour,
+.lux a.tilt:focus-visible .tour {
+  color: #1a1a1a;
+  opacity: 0.78;
+}
+.lux .close-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 28em);
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  color: #d4d0c8;
+  font-family: Manrope, system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 300;
+  text-decoration: none;
+  transition: color 0.4s ease;
+}
+.lux .close-cta span {
+  transition: transform 0.4s ease;
+}
+.lux .close-cta:hover,
+.lux .close-cta:focus-visible {
+  color: #fbf6e6;
+}
+.lux .close-cta:hover span,
+.lux .close-cta:focus-visible span {
+  transform: translateX(3px);
+}
+.lux nav a[href='/'] {
+  transition: opacity 0.4s ease;
+}
+.lux nav a[href='/']:hover {
+  opacity: 0.82;
 }
 .lux .pick {
   appearance: none;
@@ -134,7 +233,8 @@ body {
   padding: 6px 0;
   margin: 0;
   font: inherit;
-  font-family: 'Instrument Serif', Georgia, serif;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 500;
   font-size: clamp(38px, 4.3vw, 62px);
   line-height: 1.08;
   color: var(--brass);
@@ -253,6 +353,10 @@ body {
     width: 100%;
     min-height: 600px;
     max-height: max(600px, 100svh);
+  }
+  .lux .open .cards {
+    top: auto !important;
+    bottom: 36px;
   }
   .lux .steps ol {
     grid-template-rows: minmax(0, 1fr) auto;

@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 350" role="img" aria-label="White geometric Blue Dot mark with cyan-blue lower-left circle">
-<path fill="#FFFFFF" d="M61 79H198A54.5 54.5 0 0 1 198 188H61Z"></path>
-<path fill="#FFFFFF" d="M162 197H241A54.5 54.5 0 0 1 241 306H162Z"></path>
-<circle cx="104" cy="252" r="43.5" fill="#00A9DF"></circle>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 350" role="img" aria-label="Cream geometric Blue Dot mark">
+<path fill="#FBF6E6" d="M61 79H198A54.5 54.5 0 0 1 198 188H61Z"></path>
+<path fill="#FBF6E6" d="M162 197H241A54.5 54.5 0 0 1 241 306H162Z"></path>
+<circle cx="104" cy="252" r="43.5" fill="#FBF6E6"></circle>
 </svg>

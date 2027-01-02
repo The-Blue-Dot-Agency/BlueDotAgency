@@ -14,7 +14,6 @@ const paths = {
 };
 const filled = {
   star: 'M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9Z',
-  crown: 'M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5Z',
   bolt: 'M13 2 4 14h7l-1 8 9-12h-7Z',
   hourglass: 'M6 2h12v5l-4 5 4 5v5H6v-5l4-5-4-5Zm2 2v2.3L12 11l4-4.7V4Z',
 };

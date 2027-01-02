@@ -72,36 +72,13 @@ export const work = [
   },
 ];
 
-export const plans = [
-  {
-    icon: 'star',
-    name: 'Quick Launch',
-    price: '$997',
-    body: 'A premium website. Paid in full. Does not include hosting fees.',
-    features: [
-      'Single-page website',
-      'Mobile responsive',
-      'Contact form',
-      'Basic SEO setup',
-      '1 revision round',
-      '3 day delivery',
-    ],
-  },
-  {
-    icon: 'crown',
-    name: 'Business Brain Build',
-    price: 'Custom',
-    body: 'Your whole business, connected. Custom scoped and fully comprehensive. Best for businesses making $5K+ a month.',
-    features: [
-      'Custom scoped design and strategy',
-      'Full automation suite',
-      'AI agents trained on your business',
-      'CRM setup and cleanup',
-      'Booking and payment integrations',
-      '60-day priority support',
-    ],
-    popular: true,
-  },
+export const services = [
+  ['Business Brain Builds', 'Your whole business connected in one place, with one dashboard to run it.'],
+  ['AI Agent Builds', 'Assistants that answer calls, reply to messages and book appointments, day and night.'],
+  ['Automation Builds', 'The repeat work your team does by hand, handled for you.'],
+  ['CRM Builds', 'Every lead and client in one organized place, with follow-up that goes out on time.'],
+  ['Website and Brand Builds', 'A premium look, a clear message and a site that is ready for business.'],
+  ['App Builds', 'Custom software shaped around how your business already works.'],
 ];
 
 export const comparison = {

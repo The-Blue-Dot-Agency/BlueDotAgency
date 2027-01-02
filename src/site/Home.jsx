@@ -7,7 +7,7 @@ import {
   comparison,
   faqs,
   heroMedia,
-  plans,
+  services,
   steps,
   work,
 } from './content.js';
@@ -182,34 +182,21 @@ function Work() {
   );
 }
 
-function Pricing() {
+function Services() {
   return (
-    <section className="bd-section bd-wrap" aria-labelledby="pricing-title">
-      <Tag>Pricing</Tag>
-      <h2 id="pricing-title">Menu of Services</h2>
-      <div className="bd-plans">
-        {plans.map((plan) => (
-          <article key={plan.name} className={`bd-plan ${plan.popular ? 'popular' : ''}`}>
-            {plan.popular && <span className="bd-tab bd-tab-right">Popular</span>}
-            <div className="bd-plan-inner">
-              <p className="bd-plan-name">
-                <Icon name={plan.icon} size={16} />
-                {plan.name}
-              </p>
-              <h3>{plan.price}</h3>
-              <p className="bd-plan-body">{plan.body}</p>
-              <Button href={bookingUrl} variant={plan.popular ? 'light' : 'dark'}>
-                Book a call
-              </Button>
-              <p className="bd-plan-features">Features Included:</p>
-              <ul className="bd-list">
-                {plan.features.map((f) => (
-                  <li key={f}>{f}</li>
-                ))}
-              </ul>
-            </div>
-          </article>
+    <section id="services" className="bd-section bd-wrap" aria-labelledby="services-title">
+      <Tag>What We Build</Tag>
+      <h2 id="services-title">Menu of Services</h2>
+      <ul className="bd-services">
+        {services.map(([name, body]) => (
+          <li key={name}>
+            <h3>{name}</h3>
+            <p>{body}</p>
+          </li>
         ))}
+      </ul>
+      <div className="bd-actions bd-services-cta">
+        <Button href={bookingUrl}>Book a call</Button>
       </div>
     </section>
   );
@@ -309,7 +296,7 @@ export function Home() {
       <Steps />
       <About />
       <Work />
-      <Pricing />
+      <Services />
       <Comparison />
       <Faq />
       <ClosingCta />

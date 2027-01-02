@@ -1,4 +1,4 @@
-import {useRef} from 'react';
+import {useEffect, useRef} from 'react';
 import {
   about,
   automationBuddyUrl,
@@ -277,6 +277,13 @@ function ClosingCta() {
 }
 
 export function Home() {
+  // The browser looks for /#work before React has drawn the section, so jump there once it exists.
+  // Skip it when the browser already restored a scroll position (back button, reload).
+  useEffect(() => {
+    if (window.scrollY > 0) return;
+    document.getElementById(window.location.hash.slice(1))?.scrollIntoView({behavior: 'instant'});
+  }, []);
+
   return (
     <>
       <Hero />

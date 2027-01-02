@@ -26,9 +26,9 @@ export const SIGNUP_OFFERS = {
   },
 };
 
-export const NEWSLETTER_CONSENT =
+const NEWSLETTER_CONSENT =
   'Yes, email me Blue Dot’s welcome series and newsletter with ideas, builds, and things to try. I can unsubscribe at any time.';
-export const MARKETING_CONSENT = 'Also send me Blue Dot updates. I can unsubscribe at any time.';
+const MARKETING_CONSENT = 'Also send me Blue Dot updates. I can unsubscribe at any time.';
 
 export function consentText(offer) {
   return offer === 'newsletter' ? NEWSLETTER_CONSENT : MARKETING_CONSENT;

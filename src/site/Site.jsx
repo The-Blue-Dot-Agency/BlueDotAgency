@@ -1,6 +1,6 @@
 import {lazy, Suspense} from 'react';
 import {bookingUrl, email} from './content.js';
-import {Button, Shell} from './Layout.jsx';
+import {Shell} from './Layout.jsx';
 import {Home} from './Home.jsx';
 
 // Only /about loads the About page's code, styles and fonts.
@@ -29,30 +29,23 @@ function Contact() {
   );
 }
 
-function NotFound() {
-  return (
-    <section className="bd-page bd-wrap">
-      <p className="bd-tag blue">404</p>
-      <h1>Page not found.</h1>
-      <Button href="/">Back to Blue Dot</Button>
-    </section>
-  );
+function Page({path}) {
+  if (path === '/contact') return <Contact />;
+  if (path === '/about') {
+    return (
+      <Suspense fallback={null}>
+        <About />
+      </Suspense>
+    );
+  }
+  return <Home />;
 }
 
+// Unknown URLs never get here in production: Vercel serves public/404.html.
 export function Site({path}) {
   return (
     <Shell>
-      {path === '/' ? (
-        <Home />
-      ) : path === '/contact' ? (
-        <Contact />
-      ) : path === '/about' ? (
-        <Suspense fallback={null}>
-          <About />
-        </Suspense>
-      ) : (
-        <NotFound />
-      )}
+      <Page path={path} />
     </Shell>
   );
 }

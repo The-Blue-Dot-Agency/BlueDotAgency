@@ -28,20 +28,20 @@ import {GHL_API, GHL_LOCATION_ID, GHL_VERSION} from './ghl.js';
 export const PIPELINE_ID = 'vKTBDEM7IiUOd9HgcMXf'; // Client acquisition
 export const SEND_INVOICE_STAGE_ID = '6ee59f22-6815-4640-8ae0-598fd866c6d5';
 export const DEPOSIT_TRIAL_STAGE_ID = '2dcc77de-c737-41f2-9b65-64fb8f6d69a2';
-export const DEPOSIT_TAG = 'trial-deposit'; // added by the Deposit trial workflow before the webhook step
+const DEPOSIT_TAG = 'trial-deposit'; // added by the Deposit trial workflow before the webhook step
 // Amounts in dollars, entered by the team on the deal (MONETORY fields). No default.
 export const DEPOSIT_FIELD_ID = 'pjVYsJLLL3M13HElFbhS'; // "Deposit amount"
 export const PAYMENT_FIELD_ID = 'GC0WFJy24u8t17lD2IGn'; // "Payment amount" (created 2027-01-01)
-export const MODES = ['first', 'deposit'];
+const MODES = ['first', 'deposit'];
 export const BILLING_TYPE_FIELD_ID = 'fm2kA75NCNiXZUWP19Tt';
-export const INVOICE_USER_ID = 'i99hEIz6jJ60CMFt4dec'; // Iris, sender of record
-export const MIN_AMOUNT = 1;
-export const MAX_AMOUNT = 100000;
+const INVOICE_USER_ID = 'i99hEIz6jJ60CMFt4dec'; // Iris, sender of record
+const MIN_AMOUNT = 1;
+const MAX_AMOUNT = 100000;
 export const MAX_BODY = 32 * 1024; // architecture §9 H-1
-export const TIMEOUT_MS = 9000; // same budget as the other relays
-export const DUE_DAYS = 7;
-export const DEPOSIT_DUE_DAYS = 1; // the deposit holds the spot for 24 hours (owner 2027-01-01)
-export const TIME_ZONE = 'America/Los_Angeles';
+const TIMEOUT_MS = 9000; // same budget as the other relays
+const DUE_DAYS = 7;
+const DEPOSIT_DUE_DAYS = 1; // the deposit holds the spot for 24 hours (owner 2027-01-01)
+const TIME_ZONE = 'America/Los_Angeles';
 const PAGE_SIZE = 100;
 const MAX_PAGES = 10;
 const BUSINESS = {
@@ -49,7 +49,7 @@ const BUSINESS = {
   phoneNo: '',
   logoUrl: 'https://www.thebluedotagency.com/assets/blue-dot/favicon-512.png',
 };
-export const ID = /^[A-Za-z0-9]{10,40}$/;
+const ID = /^[A-Za-z0-9]{10,40}$/;
 const AMOUNT = /^\d{1,6}(\.\d{1,2})?$/;
 
 // Returns null when the function is not configured. AUTO_INVOICE_SECRET_NEXT is
@@ -215,7 +215,7 @@ export function localDate(now = new Date(), addDays = 0) {
 }
 
 // The deal checks, in order. Returns a skip outcome, or null when a draft may be made.
-export function opportunitySkip(opportunity, opportunityId, mode = 'first') {
+function opportunitySkip(opportunity, opportunityId, mode = 'first') {
   if (!opportunity || typeof opportunity !== 'object') return 'skip_no_opportunity';
   if (opportunity.id !== undefined && opportunity.id !== opportunityId) return 'skip_no_opportunity';
   if (opportunity.locationId !== GHL_LOCATION_ID) return 'skip_wrong_location';
@@ -240,7 +240,7 @@ function billingSkip(opportunity) {
   return contactIdSkip(opportunity);
 }
 
-export function contactSkip(contact, contactId, mode = 'first') {
+function contactSkip(contact, contactId, mode = 'first') {
   if (!contact || typeof contact !== 'object' || contact.id !== contactId) return 'skip_no_contact';
   if (!Array.isArray(contact.tags) && contact.tags !== undefined) return 'skip_no_contact';
   const tags = contact.tags || [];

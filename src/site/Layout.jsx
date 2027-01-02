@@ -95,7 +95,7 @@ function Nav() {
   );
 }
 
-export function Footer() {
+function Footer() {
   return (
     <footer className="bd-footer">
       <a className="bd-footer-brand" href="/" aria-label="Blue Dot home">

@@ -67,7 +67,7 @@ export function ghlCustomFields(answers) {
 // - Team size from role and agent count. Solo agent -> Just me. Team "Other" -> 2 to 5.
 // - Jobs per week and lead volume from new leads a month, as leads a week.
 // - Blank or unknown answers are left out (GHL then gives its default grade, C).
-export const WEEKS_PER_MONTH = 52 / 12;
+const WEEKS_PER_MONTH = 52 / 12;
 const AGENTIFY_TEAM = {
   '2 to 5': '2 to 5',
   '6 to 15': '6 to 20',

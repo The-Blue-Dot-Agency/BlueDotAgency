@@ -9,7 +9,7 @@
 //   typing a client's email can't rewrite where that client came from.
 import {text} from './ghl.js';
 
-export const ATTRIBUTION_KEYS = [
+const ATTRIBUTION_KEYS = [
   'utm_source',
   'utm_medium',
   'utm_campaign',
@@ -22,7 +22,7 @@ export const ATTRIBUTION_KEYS = [
 // GHL contact field ids (TEXT fields in the funnel folder, created 2026-12-28). Term,
 // content and landing page have no field by choice: an empty id is skipped, and the
 // note still gets every value.
-export const ATTRIBUTION_FIELDS = {
+const ATTRIBUTION_FIELDS = {
   utm_source: 'afAjX8U8IIJyVPOfY27z', // contact.utm_source
   utm_medium: 'x0VGQRhokJ4m0yWNGyRG', // contact.utm_medium
   utm_campaign: 'uopGDlFzZWlDFZzqspHO', // contact.utm_campaign

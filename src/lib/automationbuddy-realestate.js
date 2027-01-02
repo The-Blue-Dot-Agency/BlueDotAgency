@@ -222,7 +222,7 @@ function parseNumber(raw) {
 }
 
 // Whole, non-negative numbers only. Anything else counts as "not given".
-export function num(answers, key, max) {
+function num(answers, key, max) {
   const raw = answers.numbers?.[key];
   if (raw === undefined || raw === '') return null;
   const value = parseNumber(raw);

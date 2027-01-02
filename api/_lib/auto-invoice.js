@@ -278,11 +278,15 @@ async function listInvoices(call, contactId) {
   throw Object.assign(new Error('too many invoices'), {step: 'GET /invoices/ pages'});
 }
 
-// GHL invoices have no deal field, so the deal id and mode go in the terms, which
-// GHL returns in the invoice list. The client sees this line on the invoice.
+// GHL invoices have no deal field, so the deal id and mode go in the line item's
+// description, which GHL saves and returns in the invoice list (checked 2027-01-01; it
+// drops termsNotes). The client sees this line on the invoice.
 export const dealRef = (opportunityId, mode = 'first') => `Deal ref: ${opportunityId}-${mode}`;
 const DEAL_REF = /Deal ref: [A-Za-z0-9]{10,40}-(?:first|deposit)\b/;
-const readRef = (invoice) => DEAL_REF.exec(String(invoice.termsNotes || ''))?.[0];
+function readRef(invoice) {
+  const items = Array.isArray(invoice.invoiceItems) ? invoice.invoiceItems : [];
+  return items.map((item) => DEAL_REF.exec(String(item?.description || ''))?.[0]).find(Boolean);
+}
 
 // An invoice with a deal ref belongs to that deal and mode only, whatever its name, so
 // renaming a deal can't bill it twice and two deals with one name are both billed.
@@ -325,13 +329,13 @@ function invoiceBody({opportunity, contact, name, ref, amount, deposit, liveMode
     items: [
       {
         name: itemName(opportunity, deposit),
+        description: ref,
         currency: 'USD',
         amount,
         qty: 1,
         type: 'one_time',
       },
     ],
-    termsNotes: ref,
     contactDetails: {id: contact.id, name: contactName, phoneNo: '', email: contact.email},
     issueDate: localDate(now),
     dueDate: localDate(now, deposit ? DEPOSIT_DUE_DAYS : DUE_DAYS),

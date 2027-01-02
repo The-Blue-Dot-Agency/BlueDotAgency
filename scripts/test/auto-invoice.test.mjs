@@ -64,8 +64,9 @@ function stubGhl({opp = OPP, contact = CONTACT, invoices = [], failOn = null, li
       return reply({invoices: invoices.slice(offset, offset + limit), total: invoices.length});
     }
     if (pathname === '/invoices/text2pay') {
-      const {name, termsNotes} = JSON.parse(init.body);
-      const invoice = {_id: `inv${String(next++).padStart(10, '0')}`, name, termsNotes};
+      // Like GHL (checked 2027-01-01): items come back as invoiceItems and termsNotes is dropped.
+      const {name, items: invoiceItems} = JSON.parse(init.body);
+      const invoice = {_id: `inv${String(next++).padStart(10, '0')}`, name, invoiceItems, termsNotes: ''};
       invoices.push({...invoice, status: 'draft', createdAt: new Date(Date.now() + invoices.length).toISOString()});
       return reply({invoice});
     }
@@ -292,7 +293,7 @@ test('a renamed deal is not billed twice, in either mode', async () => {
     const first = stubGhl({opp, contact});
     const sent = await createDraftInvoice(OPP_ID, CONFIG, first.fetchImpl, undefined, mode);
     assert.equal(sent.outcome, 'sent');
-    assert.equal(posts(first.calls)[0].body.termsNotes, dealRef(OPP_ID, mode));
+    assert.equal(posts(first.calls)[0].body.items[0].description, dealRef(OPP_ID, mode));
     const renamed = stubGhl({opp: {...opp, name: 'Acme Build + SEO'}, contact, invoices: first.invoices});
     const again = await createDraftInvoice(OPP_ID, CONFIG, renamed.fetchImpl, undefined, mode);
     assert.deepEqual(again, {outcome: 'skip_already_created', invoiceId: sent.invoiceId});
@@ -308,7 +309,7 @@ test('a second deal with the same name and contact is billed, and the first invo
   const second = stubGhl({opp: {...OPP, id: otherId}, invoices: first.invoices});
   assert.equal((await createDraftInvoice(otherId, CONFIG, second.fetchImpl)).outcome, 'sent');
   assert.deepEqual(
-    first.invoices.map((invoice) => [invoice.termsNotes, invoice.status]),
+    first.invoices.map((invoice) => [invoice.invoiceItems[0].description, invoice.status]),
     [
       [dealRef(OPP_ID), 'sent'],
       [dealRef(otherId), 'sent'],
@@ -316,12 +317,12 @@ test('a second deal with the same name and contact is billed, and the first invo
   );
 });
 
-test('the deal ref is found inside HTML terms; a deposit ref does not block a payment', async () => {
+test('the deal ref is found inside HTML; a deposit ref does not block a payment', async () => {
   const invoice = (mode) => ({
     _id: 'old0000000',
     name: 'Old',
     status: 'paid',
-    termsNotes: `<p>${dealRef(OPP_ID, mode)}</p>`,
+    invoiceItems: [{name: 'Old'}, {description: `<p>${dealRef(OPP_ID, mode)}</p>`}],
   });
   assert.equal((await run(stubGhl({invoices: [invoice('first')]}))).outcome, 'skip_already_created');
   assert.equal((await run(stubGhl({invoices: [invoice('deposit')]}))).outcome, 'sent');
@@ -331,7 +332,7 @@ test('if GHL does not keep the deal ref, the draft is left and nothing is emaile
   const stub = stubGhl();
   const dropping = async (url, init) => {
     const response = await stub.fetchImpl(url, init);
-    for (const invoice of stub.invoices) delete invoice.termsNotes;
+    for (const invoice of stub.invoices) delete invoice.invoiceItems;
     return response;
   };
   assert.equal((await createDraftInvoice(OPP_ID, CONFIG, dropping)).outcome, 'skip_no_deal_ref');

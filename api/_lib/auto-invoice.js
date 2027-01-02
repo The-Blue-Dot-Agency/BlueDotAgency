@@ -278,7 +278,24 @@ async function listInvoices(call, contactId) {
   throw Object.assign(new Error('too many invoices'), {step: 'GET /invoices/ pages'});
 }
 
-const sameDeal = (names) => (invoice) => invoice && names.includes(invoice.name) && invoice.status !== 'void';
+// GHL invoices have no deal field, so the deal id and mode go in the terms, which
+// GHL returns in the invoice list. The client sees this line on the invoice.
+export const dealRef = (opportunityId, mode = 'first') => `Deal ref: ${opportunityId}-${mode}`;
+const DEAL_REF = /Deal ref: [A-Za-z0-9]{10,40}-(?:first|deposit)\b/;
+const readRef = (invoice) => DEAL_REF.exec(String(invoice.termsNotes || ''))?.[0];
+
+// An invoice with a deal ref belongs to that deal and mode only, whatever its name, so
+// renaming a deal can't bill it twice and two deals with one name are both billed.
+// Without a ref (made by hand or by the old code) the name decides.
+function sameDeal(opportunity, opportunityId, mode) {
+  const ref = dealRef(opportunityId, mode);
+  const names = invoiceNames(opportunity, mode);
+  return (invoice) => {
+    if (!invoice || invoice.status === 'void') return false;
+    const found = readRef(invoice);
+    return found ? found === ref : names.includes(invoice.name);
+  };
+}
 const oldestFirst = (a, b) =>
   String(a.createdAt || '').localeCompare(String(b.createdAt || '')) || String(a._id).localeCompare(String(b._id));
 
@@ -298,7 +315,7 @@ function itemName(opportunity, deposit) {
   return deposit ? fit(dealName(opportunity), 'Refundable deposit - ', '') : fit(dealName(opportunity), '', '');
 }
 
-function invoiceBody({opportunity, contact, name, amount, deposit, liveMode, now}) {
+function invoiceBody({opportunity, contact, name, ref, amount, deposit, liveMode, now}) {
   const contactName = [contact.firstName, contact.lastName].filter(Boolean).join(' ') || contact.email;
   return {
     altId: GHL_LOCATION_ID,
@@ -314,6 +331,7 @@ function invoiceBody({opportunity, contact, name, amount, deposit, liveMode, now
         type: 'one_time',
       },
     ],
+    termsNotes: ref,
     contactDetails: {id: contact.id, name: contactName, phoneNo: '', email: contact.email},
     issueDate: localDate(now),
     dueDate: localDate(now, deposit ? DEPOSIT_DUE_DAYS : DUE_DAYS),
@@ -327,8 +345,8 @@ function invoiceBody({opportunity, contact, name, amount, deposit, liveMode, now
 
 // Two deliveries on different instances can both pass the duplicate check. Re-list
 // and keep only the oldest copy; newer DRAFTS are deleted (never a sent invoice).
-async function keepOldest(call, contactId, names) {
-  const after = (await listInvoices(call, contactId)).filter(sameDeal(names)).sort(oldestFirst);
+async function keepOldest(call, contactId, matches) {
+  const after = (await listInvoices(call, contactId)).filter(matches).sort(oldestFirst);
   for (const extra of after.slice(1)) {
     if (extra.status !== 'draft' || !ID.test(String(extra._id))) continue;
     const query = new URLSearchParams({altId: GHL_LOCATION_ID, altType: 'location'});
@@ -354,7 +372,7 @@ async function draft(opportunityId, {token, liveMode, testEmails = []}, fetchImp
   // before creating, because a leftover test draft would block the live invoice later.
   if (!liveMode && !testEmails.includes(contact.email.toLowerCase())) return {outcome: 'skip_test_mode'};
 
-  // One non-void invoice per deal name per contact, so a repeated run does nothing.
+  // One non-void invoice per deal and mode, so a repeated run does nothing.
   // An existing invoice is NEVER emailed from here, even an unsent draft: it may be
   // for another amount, made by hand or by the old code, or another instance may be
   // about to send it. A draft left unsent by a failed send answers
@@ -363,8 +381,9 @@ async function draft(opportunityId, {token, liveMode, testEmails = []}, fetchImp
   const name = invoiceName(opportunity, mode);
   const {amount} = enteredAmount(opportunity, mode);
   const invoices = await listInvoices(call, contact.id);
-  const names = invoiceNames(opportunity, mode);
-  const [existing] = invoices.filter(sameDeal(names)).sort(oldestFirst);
+  const ref = dealRef(opportunityId, mode);
+  const matches = sameDeal(opportunity, opportunityId, mode);
+  const [existing] = invoices.filter(matches).sort(oldestFirst);
   if (existing && existing.status === 'draft') return {outcome: 'skip_unsent_draft', invoiceId: existing._id};
   if (existing) return {outcome: 'skip_already_created', invoiceId: existing._id};
 
@@ -372,13 +391,15 @@ async function draft(opportunityId, {token, liveMode, testEmails = []}, fetchImp
   const created = await call(
     'POST',
     '/invoices/text2pay',
-    invoiceBody({opportunity, contact, name, amount, deposit, liveMode, now}),
+    invoiceBody({opportunity, contact, name, ref, amount, deposit, liveMode, now}),
   );
   const invoiceId = created?.invoice?._id;
   if (!ID.test(String(invoiceId)))
     throw Object.assign(new Error('no invoice id'), {step: 'POST /invoices/text2pay shape'});
-  const keep = await keepOldest(call, contact.id, names);
+  const keep = await keepOldest(call, contact.id, matches);
   if (keep && keep._id !== invoiceId) return {outcome: 'skip_duplicate_removed', invoiceId: keep._id};
+  // If GHL did not keep the ref, a later rename could bill this deal twice: don't send.
+  if (keep && readRef(keep) !== ref) return {outcome: 'skip_no_deal_ref', invoiceId};
 
   // Last check before the email: the amount on the deal must still be the one billed
   // (it may have been edited while this run was in flight). Otherwise leave the draft.

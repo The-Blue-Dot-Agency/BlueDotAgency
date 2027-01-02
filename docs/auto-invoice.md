@@ -25,12 +25,12 @@ The body is only a hint. The deal and the contact are re-read from GHL, and an i
 - The mode's amount field is filled in and valid (table above).
 - First-payment mode only: billing type is exactly `One-time`, or empty. Anything else (Retainer, "One-time + retainer", a list, a number) is left to a person.
 - The contact id is well formed and matches the deal, the contact has a valid email, and it is not tagged `do-not-contact`.
-- There is no non-void invoice with the same name for the contact yet (`skip_already_created`). To bill a different amount, void the old invoice in GHL, change the field and run the workflow again.
+- The contact has no non-void invoice for this deal and mode yet (`skip_already_created`). Each invoice carries `Deal ref: <deal id>-<mode>` in its terms, which the client can see, and that decides the match, so renaming a deal doesn't bill it twice and two deals with the same name are both billed. Only an invoice without a ref (made by hand or by the old code) is matched by name. Don't remove the ref in GHL; if you clone an invoice for another deal, clear it. To bill a different amount, void the old invoice in GHL, change the field and run the workflow again.
 - Names are capped at 120 characters by shortening only the deal name, so the ` - first payment` / ` - refundable deposit` ending is always kept. Runs of whitespace in the deal name become one space. Every page of the contact's invoices is read; an unexpected list shape is an error (502), never "no invoices".
 
 The invoice is dated today in Pacific time. It is created as a draft, the duplicate check runs again (below), the deal is re-read, and only the one kept copy is emailed (`POST /invoices/:id/send`, action `email`), and only if the amount field still holds the amount billed (otherwise the draft is left unsent: `skip_amount_changed`). Outcome `sent`.
 
-An existing invoice is **never** emailed from here. A sent one answers `skip_already_created`. An unsent draft with the same name (a failed send, which answered 502, or one made by hand or by the old code) answers `skip_unsent_draft`: check its amount in Payments > Invoices and send or void it. GHL's create reply without an invoice id is an error (502).
+An existing invoice is **never** emailed from here. A sent one answers `skip_already_created`. An unsent draft for the same deal (a failed send, which answered 502, or one made by hand or by the old code) answers `skip_unsent_draft`: check its amount in Payments > Invoices and send or void it. GHL's create reply without an invoice id is an error (502). If GHL didn't keep the deal ref on the new draft, it is left unsent (`skip_no_deal_ref`).
 
 ### Duplicate deliveries
 

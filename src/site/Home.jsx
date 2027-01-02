@@ -116,16 +116,6 @@ function About() {
   );
 }
 
-function Stars() {
-  return (
-    <span className="bd-stars" aria-hidden="true">
-      {[1, 2, 3, 4, 5].map((n) => (
-        <Icon key={n} name="star" size={19} />
-      ))}
-    </span>
-  );
-}
-
 function Work() {
   const trackRef = useRef(null);
   const scroll = (direction) => {
@@ -163,7 +153,6 @@ function Work() {
                 <h3>{item.name}</h3>
                 <span>{item.site}</span>
               </div>
-              <Stars />
             </div>
             <p>{item.body}</p>
             {item.href && (

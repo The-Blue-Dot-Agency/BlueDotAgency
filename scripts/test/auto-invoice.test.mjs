@@ -13,6 +13,7 @@ import {
   checkSecret,
   createDraftInvoice,
   dealName,
+  dealRef,
   enteredAmount,
   invoiceName,
   invoiceNames,
@@ -54,7 +55,7 @@ const CONTACT = {id: 'conAAAAAAAAAA', firstName: 'Test', lastName: 'Client', ema
 // A tiny in-memory GHL. `invoices` is the shared store, so concurrent runs see each other's drafts.
 function stubGhl({opp = OPP, contact = CONTACT, invoices = [], failOn = null, listShape = null, delay = 0} = {}) {
   const calls = [];
-  let next = 1;
+  let next = invoices.length + 1; // ids stay unique when two stubs share a store
   function invoiceRoute(pathname, searchParams, init, reply) {
     if (pathname === '/invoices/' && init.method === 'GET') {
       if (listShape) return reply(listShape);
@@ -63,7 +64,8 @@ function stubGhl({opp = OPP, contact = CONTACT, invoices = [], failOn = null, li
       return reply({invoices: invoices.slice(offset, offset + limit), total: invoices.length});
     }
     if (pathname === '/invoices/text2pay') {
-      const invoice = {_id: `inv${String(next++).padStart(10, '0')}`, name: init.body && JSON.parse(init.body).name};
+      const {name, termsNotes} = JSON.parse(init.body);
+      const invoice = {_id: `inv${String(next++).padStart(10, '0')}`, name, termsNotes};
       invoices.push({...invoice, status: 'draft', createdAt: new Date(Date.now() + invoices.length).toISOString()});
       return reply({invoice});
     }
@@ -280,6 +282,61 @@ test('a repeated webhook does not create or send a second invoice; an unsent dra
   assert.equal(sends(stub.calls).length, 0);
   stub = stubGhl({invoices: [{_id: 'old0000000', name: invoiceName(OPP), status: 'void'}]});
   assert.equal((await run(stub)).outcome, 'sent');
+});
+
+test('a renamed deal is not billed twice, in either mode', async () => {
+  for (const [mode, opp, contact] of [
+    ['first', OPP, CONTACT],
+    ['deposit', DEP_OPP, DEP_CONTACT],
+  ]) {
+    const first = stubGhl({opp, contact});
+    const sent = await createDraftInvoice(OPP_ID, CONFIG, first.fetchImpl, undefined, mode);
+    assert.equal(sent.outcome, 'sent');
+    assert.equal(posts(first.calls)[0].body.termsNotes, dealRef(OPP_ID, mode));
+    const renamed = stubGhl({opp: {...opp, name: 'Acme Build + SEO'}, contact, invoices: first.invoices});
+    const again = await createDraftInvoice(OPP_ID, CONFIG, renamed.fetchImpl, undefined, mode);
+    assert.deepEqual(again, {outcome: 'skip_already_created', invoiceId: sent.invoiceId});
+    assert.equal(posts(renamed.calls).length, 0);
+    assert.equal(sends(renamed.calls).length, 0);
+  }
+});
+
+test('a second deal with the same name and contact is billed, and the first invoice is untouched', async () => {
+  const first = stubGhl();
+  await run(first);
+  const otherId = 'oppBBBBBBBBBB';
+  const second = stubGhl({opp: {...OPP, id: otherId}, invoices: first.invoices});
+  assert.equal((await createDraftInvoice(otherId, CONFIG, second.fetchImpl)).outcome, 'sent');
+  assert.deepEqual(
+    first.invoices.map((invoice) => [invoice.termsNotes, invoice.status]),
+    [
+      [dealRef(OPP_ID), 'sent'],
+      [dealRef(otherId), 'sent'],
+    ],
+  );
+});
+
+test('the deal ref is found inside HTML terms; a deposit ref does not block a payment', async () => {
+  const invoice = (mode) => ({
+    _id: 'old0000000',
+    name: 'Old',
+    status: 'paid',
+    termsNotes: `<p>${dealRef(OPP_ID, mode)}</p>`,
+  });
+  assert.equal((await run(stubGhl({invoices: [invoice('first')]}))).outcome, 'skip_already_created');
+  assert.equal((await run(stubGhl({invoices: [invoice('deposit')]}))).outcome, 'sent');
+});
+
+test('if GHL does not keep the deal ref, the draft is left and nothing is emailed', async () => {
+  const stub = stubGhl();
+  const dropping = async (url, init) => {
+    const response = await stub.fetchImpl(url, init);
+    for (const invoice of stub.invoices) delete invoice.termsNotes;
+    return response;
+  };
+  assert.equal((await createDraftInvoice(OPP_ID, CONFIG, dropping)).outcome, 'skip_no_deal_ref');
+  assert.equal(stub.invoices[0].status, 'draft');
+  assert.equal(sends(stub.calls).length, 0);
 });
 
 test('the duplicate check reads every page of invoices', async () => {

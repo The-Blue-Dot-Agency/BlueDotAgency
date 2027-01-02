@@ -55,12 +55,13 @@ Every other case is a logged skip (`outcome` in the JSON reply). If GHL fails or
 
 ## Environment (Vercel, server-only)
 
-| Var                        |                                                                                                                                                        |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GHL_INVOICE_TOKEN`        | Its own GHL Private Integration ("AUTO_INVOICE_TOKEN"): invoices read/write, opportunities read, contacts read. Not the website's `GHL_PRIVATE_TOKEN`. |
-| `AUTO_INVOICE_SECRET`      | 32 or more random characters. The same value goes in the GHL Custom Value `auto_invoice_secret`. Surrounding whitespace is trimmed.                    |
-| `AUTO_INVOICE_SECRET_NEXT` | Optional, for rotation with no downtime: set it, change the GHL Custom Value to it, move it to `AUTO_INVOICE_SECRET`, then remove it.                  |
-| `GHL_INVOICE_LIVE_MODE`    | Unset means Stripe test mode. Set it to `true` when going live, or real clients are **emailed** test-mode invoices they can't pay.                     |
+| Var                        |                                                                                                                                                          |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GHL_INVOICE_TOKEN`        | Its own GHL Private Integration ("AUTO_INVOICE_TOKEN"): invoices read/write, opportunities read, contacts read. Not the website's `GHL_PRIVATE_TOKEN`.   |
+| `AUTO_INVOICE_SECRET`      | 32 or more random characters. The same value goes in the GHL Custom Value `auto_invoice_secret`. Surrounding whitespace is trimmed.                      |
+| `AUTO_INVOICE_SECRET_NEXT` | Optional, for rotation with no downtime: set it, change the GHL Custom Value to it, move it to `AUTO_INVOICE_SECRET`, then remove it.                    |
+| `GHL_INVOICE_LIVE_MODE`    | Set it to `true` to bill real clients. Anything else means Stripe test mode, where only `GHL_INVOICE_TEST_EMAILS` addresses get an invoice.              |
+| `GHL_INVOICE_TEST_EMAILS`  | Optional, test mode only: comma-separated contact emails that may get test invoices. Everyone else answers `skip_test_mode`, with no draft and no email. |
 
 Location, pipeline, stages, amount and Billing type fields, and sender user are fixed in code.
 

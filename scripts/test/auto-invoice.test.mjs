@@ -25,7 +25,11 @@ import {GHL_LOCATION_ID} from '../../api/_lib/ghl.js';
 
 const SECRET = 's'.repeat(64);
 const NEXT = 'n'.repeat(64);
-const ENV = {GHL_INVOICE_TOKEN: 'pit-test-0000000000000000000000', AUTO_INVOICE_SECRET: SECRET};
+const ENV = {
+  GHL_INVOICE_TOKEN: 'pit-test-0000000000000000000000',
+  AUTO_INVOICE_SECRET: SECRET,
+  GHL_INVOICE_TEST_EMAILS: 't@example.com',
+};
 const CONFIG = settings(ENV);
 const OPP_ID = 'oppAAAAAAAAAA';
 
@@ -683,4 +687,25 @@ test('a create reply without an invoice id is an error (502), never a send', asy
     (error) => error.step === 'POST /invoices/text2pay shape',
   );
   assert.equal(sends(stub.calls).length, 0);
+});
+
+test('test mode: a contact not listed as a test address gets no draft and no email', async () => {
+  const noList = settings({...ENV, GHL_INVOICE_TEST_EMAILS: undefined});
+  for (const config of [noList, settings({...ENV, GHL_INVOICE_TEST_EMAILS: 'other@example.com'})]) {
+    const stub = stubGhl();
+    assert.deepEqual(await createDraftInvoice(OPP_ID, config, stub.fetchImpl), {outcome: 'skip_test_mode'});
+    assert.ok(stub.calls.every((call) => call.method === 'GET'));
+  }
+});
+
+test('test mode: a listed address is matched whatever its case or spacing', async () => {
+  const config = settings({...ENV, GHL_INVOICE_TEST_EMAILS: ' a@example.com, T@Example.com '});
+  assert.equal((await createDraftInvoice(OPP_ID, config, stubGhl().fetchImpl)).outcome, 'sent');
+});
+
+test('live mode: any client is invoiced, with no test list needed', async () => {
+  const config = settings({...ENV, GHL_INVOICE_TEST_EMAILS: undefined, GHL_INVOICE_LIVE_MODE: 'true'});
+  const stub = stubGhl();
+  assert.equal((await createDraftInvoice(OPP_ID, config, stub.fetchImpl)).outcome, 'sent');
+  assert.equal(posts(stub.calls)[0].body.liveMode, true);
 });

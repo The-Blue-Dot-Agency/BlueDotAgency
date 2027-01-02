@@ -61,7 +61,12 @@ export function settings(env = process.env) {
     .map((value) => (value || '').trim())
     .filter((value) => value.length >= 32);
   if (!/^[\w-]{20,200}$/.test(token) || !secrets.length) return null;
-  return {token, secrets, liveMode: env.GHL_INVOICE_LIVE_MODE === 'true'}; // default: Stripe test mode
+  // Default: Stripe test mode, which only bills the addresses in GHL_INVOICE_TEST_EMAILS.
+  const testEmails = (env.GHL_INVOICE_TEST_EMAILS || '')
+    .split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean);
+  return {token, secrets, liveMode: env.GHL_INVOICE_LIVE_MODE === 'true', testEmails};
 }
 
 export function checkSecret(header, secrets) {
@@ -334,7 +339,7 @@ async function keepOldest(call, contactId, names) {
   return after[0];
 }
 
-async function draft(opportunityId, {token, liveMode}, fetchImpl, now, mode) {
+async function draft(opportunityId, {token, liveMode, testEmails = []}, fetchImpl, now, mode) {
   const call = client(token, fetchImpl, AbortSignal.timeout(TIMEOUT_MS));
   const deposit = mode === 'deposit';
 
@@ -345,6 +350,9 @@ async function draft(opportunityId, {token, liveMode}, fetchImpl, now, mode) {
   const contact = (await call('GET', `/contacts/${opportunity.contactId}`))?.contact;
   const personSkip = contactSkip(contact, opportunity.contactId, mode);
   if (personSkip) return {outcome: personSkip};
+  // A test-mode invoice can't be paid, so a real client must never get one. Checked
+  // before creating, because a leftover test draft would block the live invoice later.
+  if (!liveMode && !testEmails.includes(contact.email.toLowerCase())) return {outcome: 'skip_test_mode'};
 
   // One non-void invoice per deal name per contact, so a repeated run does nothing.
   // An existing invoice is NEVER emailed from here, even an unsent draft: it may be

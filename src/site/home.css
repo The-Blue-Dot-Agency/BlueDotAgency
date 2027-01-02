@@ -572,66 +572,34 @@
   letter-spacing: -0.04em;
 }
 
-/* Pricing */
-.bd-plans {
+/* Menu of services */
+.bd-services {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  list-style: none;
+}
+.bd-services li {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: stretch;
-  gap: 16px;
-}
-.bd-plan {
-  position: relative;
-  display: grid;
-  padding: 1px;
-  border-radius: 18px;
-  background: linear-gradient(141deg, transparent 73%, rgba(255, 255, 255, 0.5));
-}
-.bd-plan.popular {
-  background: linear-gradient(200deg, transparent 40%, rgba(255, 255, 255, 0.45));
-}
-.bd-plan-inner {
-  display: grid;
-  justify-items: start;
-  padding: 24px 20px 22px;
-  border-radius: 17px;
-  background: #111;
-}
-.bd-plan.popular .bd-plan-inner {
-  background: radial-gradient(60% 40% at 100% 0%, rgba(255, 255, 255, 0.06), transparent), #111;
-}
-.bd-plan-name {
-  display: flex;
+  grid-template-columns: 1.25fr 1fr;
   align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 500;
+  gap: 40px;
+  padding: 34px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
 }
-.bd-plan-name svg {
-  color: var(--blue);
-}
-.bd-plan h3 {
-  margin: 10px 0 12px;
-  font-size: 34px;
+.bd-services h3 {
+  font-size: clamp(28px, 3.9vw, 46px);
   font-weight: 600;
   line-height: 1.1;
   letter-spacing: -0.04em;
 }
-.bd-plan-body {
-  min-height: 2.4em;
-  margin-bottom: 20px;
-  color: var(--muted);
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.2;
+.bd-services p {
+  color: var(--soft);
+  font-size: 18px;
+  line-height: 1.4;
 }
-.bd-plan .bd-button {
-  width: 100%;
-}
-.bd-plan-features {
-  margin: 38px 0 12px;
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.04em;
+.bd-services-cta {
+  margin-top: 44px;
 }
 .bd-list {
   display: grid;
@@ -846,9 +814,13 @@
   .bd-work-card {
     width: 100%;
   }
-  .bd-plans,
+  .bd-services li,
   .bd-faq {
     grid-template-columns: 1fr;
+  }
+  .bd-services li {
+    gap: 10px;
+    padding: 26px 0;
   }
   .bd-compare-cols {
     grid-template-columns: 1fr;

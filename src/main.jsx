@@ -39,7 +39,7 @@ const path =
     : query === 'terms'
       ? '/terms-and-conditions'
       : window.location.pathname.replace(/\/$/, '') || '/';
-const page = pages[path] || {title: 'Page not found | The Blue Dot Agency', description: pages['/'].description};
+const page = pages[path] || pages['/'];
 const url = `https://www.thebluedotagency.com${path}`;
 
 document.title = page.title;
@@ -53,12 +53,6 @@ for (const selector of [
   document.querySelector(selector)?.setAttribute('content', page.description);
 for (const selector of ['meta[property="og:title"]', 'meta[name="twitter:title"]'])
   document.querySelector(selector)?.setAttribute('content', page.title);
-if (!pages[path]) {
-  const robots = document.createElement('meta');
-  robots.name = 'robots';
-  robots.content = 'noindex';
-  document.head.appendChild(robots);
-}
 
 const legal = path === '/privacy-policy' ? 'privacy' : path === '/terms-and-conditions' ? 'terms' : null;
 createRoot(document.getElementById('root')).render(legal ? <LegalPage type={legal} /> : <Site path={path} />);

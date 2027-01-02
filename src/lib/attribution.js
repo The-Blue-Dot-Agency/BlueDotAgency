@@ -8,7 +8,7 @@
 // pages later still sends that link's tags. Nothing is sent anywhere until the
 // visitor submits a form. The referrer keeps only the site and path, never its query.
 
-export const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
+const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
 const STORE_KEY = 'blue-dot-first-touch';
 const MAX = 100;
 

@@ -63,7 +63,7 @@ export function ghlToken() {
 
 // Production domains plus this deployment's own Vercel URLs (previews),
 // never every *.vercel.app site.
-export function allowedOrigins() {
+function allowedOrigins() {
   const own = [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL].filter(Boolean).map((host) => `https://${host}`);
   return [...PRODUCTION_ORIGINS, ...own];
 }
